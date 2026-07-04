@@ -7,6 +7,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Grid;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\RichEditor;
 
 class AboutForm
 {
@@ -19,19 +20,16 @@ class AboutForm
                     ->schema([
                         Grid::make(2)->schema([
 
-                            Textarea::make('who_we_are')
+                            RichEditor::make('who_we_are')
                                 ->label('Who We Are')
-                                ->rows(4)
                                 ->columnSpanFull(),
 
-                            Textarea::make('mission')
+                            RichEditor::make('mission')
                                 ->label('Our Mission')
-                                ->rows(4)
                                 ->columnSpanFull(),
 
-                            Textarea::make('vission')
+                            RichEditor::make('vission')
                                 ->label('Our Vision')
-                                ->rows(4)
                                 ->columnSpanFull(),
                         ]),
                     ]),
