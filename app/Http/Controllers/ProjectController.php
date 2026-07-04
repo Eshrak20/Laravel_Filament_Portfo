@@ -67,7 +67,7 @@ class ProjectController extends Controller
 
     public function getProjectById(string $slug)
     {
-        $p = Project::findOrFail('slug', $slug);
+        $p = Project::where('slug', $slug)->firstOrFail();
 
         $project = [
             'id' => $p->id,
