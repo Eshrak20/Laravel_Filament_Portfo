@@ -80,11 +80,11 @@ class SettingForm
             Section::make('SEO Settings')
                 ->collapsed()
                 ->schema([
-                    TextInput::make('seo_title')
-                        ->maxLength(255),
+                    RichEditor::make('seo_title')
+                        ->label('SEO Title'),
 
-                    Textarea::make('seo_description')
-                        ->rows(3),
+                    RichEditor::make('seo_description')
+                        ->label('SEO Description'),
                 ]),
         ]);
     }
