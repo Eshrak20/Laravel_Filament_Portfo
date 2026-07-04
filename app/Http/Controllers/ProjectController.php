@@ -65,9 +65,9 @@ class ProjectController extends Controller
         return $this->response(true, 'Projects fetched successfully', $projects, 200);
     }
 
-    public function getProjectById($id)
+    public function getProjectById(string $slug)
     {
-        $p = Project::findOrFail($id);
+        $p = Project::findOrFail('slug', $slug);
 
         $project = [
             'id' => $p->id,
