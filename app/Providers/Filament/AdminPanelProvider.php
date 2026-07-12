@@ -62,7 +62,6 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login()
             // ->registration()
-            ->registration()
             ->colors([
                 'primary' => '#ff0000', // your custom color here
             ])

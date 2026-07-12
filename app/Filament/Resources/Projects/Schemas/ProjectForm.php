@@ -8,6 +8,7 @@ use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -75,7 +76,11 @@ class ProjectForm
                                 'backend' => 'Backend',
                                 'fullstack' => 'Full Stack',
                             ]),
-
+                        Toggle::make('is_featured')
+                            ->label('Featured Project')
+                            ->default(false)
+                            ->inline(false)
+                            ->columnSpan(1),
                         Select::make('status')
                             ->default('ongoing')
                             ->required()

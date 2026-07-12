@@ -8,22 +8,28 @@ use Illuminate\Http\Request;
 
 class BlogController extends Controller
 {
-    // Get all published blogs with pagination
+    // Get blogs with filters
     public function index(Request $request)
     {
         $perPage = $request->input('per_page', 10);
+        $status = $request->input('status', 'published'); // published by default
 
         $blogs = Blog::query()
-            ->where('status', 'published')
-            ->whereNotNull('published_at')
+            ->when($status, function ($query) use ($status) {
+                $query->where('status', $status);
+
+                // Only require published_at for published blogs
+                if ($status === 'published') {
+                    $query->whereNotNull('published_at');
+                }
+            })
             ->with([
                 'category:id,name',
-                'staff' => function($query) {
-                    // Load all staff columns
-                    $query->with('user'); // include related user
-                }
+                'staff' => function ($query) {
+                    $query->with('user');
+                },
             ])
-            ->latest('published_at')
+            ->orderByDesc('published_at') // Sort by publish date
             ->paginate($perPage);
 
         return response()->json([
@@ -41,15 +47,21 @@ class BlogController extends Controller
     // Get single blog by slug
     public function show(string $slug)
     {
+        $status = request()->input('status', 'published');
+
         $blog = Blog::where('slug', $slug)
-            ->where('status', 'published')
-            ->whereNotNull('published_at')
+            ->when($status, function ($query) use ($status) {
+                $query->where('status', $status);
+
+                if ($status === 'published') {
+                    $query->whereNotNull('published_at');
+                }
+            })
             ->with([
                 'category:id,name',
-                'staff' => function($query) {
-                    // Load **all staff columns** and related user
+                'staff' => function ($query) {
                     $query->with('user');
-                }
+                },
             ])
             ->firstOrFail();
 

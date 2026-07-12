@@ -13,4 +13,5 @@ class CreateContact extends CreateRecord
     {
         return ContactResource::getUrl('index');
     }
+    
 }

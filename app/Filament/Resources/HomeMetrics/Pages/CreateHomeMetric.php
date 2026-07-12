@@ -8,4 +8,8 @@ use Filament\Resources\Pages\CreateRecord;
 class CreateHomeMetric extends CreateRecord
 {
     protected static string $resource = HomeMetricResource::class;
+    protected function getRedirectUrl(): string
+    {
+        return static::getResource()::getUrl('index');
+    }
 }

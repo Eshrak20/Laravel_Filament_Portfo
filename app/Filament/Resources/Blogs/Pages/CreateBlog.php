@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\Auth;
 class CreateBlog extends CreateRecord
 {
     protected static string $resource = BlogResource::class;
+    protected function getRedirectUrl(): string
+    {
+        return static::getResource()::getUrl('index');
+    }
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $data['staff_id'] = Auth::user()->staff->id;

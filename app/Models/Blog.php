@@ -19,6 +19,7 @@ class Blog extends Model
         'staff_id',
         'category_id',
         'status',
+        'is_featured',
         'published_at',
     ];
 

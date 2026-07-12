@@ -7,6 +7,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
@@ -94,7 +95,11 @@ class BlogForm
                     ->default('draft')
                     ->required()
                     ->columnSpan(1),
-
+                Toggle::make('is_featured')
+                    ->label('Featured Blog')
+                    ->default(false)
+                    ->inline(false)
+                    ->columnSpan(1),
                 DateTimePicker::make('published_at')
                     ->label('Publish Date')
                     ->default(now())

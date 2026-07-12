@@ -16,6 +16,7 @@ class Project extends Model
         'slug',
         'project_type',
         'project_category',
+        'is_featured',
         'status',
 
         // Descriptions
