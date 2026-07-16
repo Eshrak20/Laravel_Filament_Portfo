@@ -792,7 +792,6 @@ class ComposerStaticInitc514d8f7b9fc5970bdd94287905ef584
         'AnourValar\\EloquentSerialize\\Grammars\\QueryBuilderGrammar' => __DIR__ . '/..' . '/anourvalar/eloquent-serialize/src/Grammars/QueryBuilderGrammar.php',
         'AnourValar\\EloquentSerialize\\Package' => __DIR__ . '/..' . '/anourvalar/eloquent-serialize/src/Package.php',
         'AnourValar\\EloquentSerialize\\Service' => __DIR__ . '/..' . '/anourvalar/eloquent-serialize/src/Service.php',
-        'App\\Filament\\Pages\\Dashboard' => __DIR__ . '/../..' . '/app/Filament/Pages/Dashboard.php',
         'App\\Filament\\Resources\\Abouts\\AboutResource' => __DIR__ . '/../..' . '/app/Filament/Resources/Abouts/AboutResource.php',
         'App\\Filament\\Resources\\Abouts\\Pages\\CreateAbout' => __DIR__ . '/../..' . '/app/Filament/Resources/Abouts/Pages/CreateAbout.php',
         'App\\Filament\\Resources\\Abouts\\Pages\\EditAbout' => __DIR__ . '/../..' . '/app/Filament/Resources/Abouts/Pages/EditAbout.php',

@@ -12,7 +12,6 @@ return array(
     'AnourValar\\EloquentSerialize\\Grammars\\QueryBuilderGrammar' => $vendorDir . '/anourvalar/eloquent-serialize/src/Grammars/QueryBuilderGrammar.php',
     'AnourValar\\EloquentSerialize\\Package' => $vendorDir . '/anourvalar/eloquent-serialize/src/Package.php',
     'AnourValar\\EloquentSerialize\\Service' => $vendorDir . '/anourvalar/eloquent-serialize/src/Service.php',
-    'App\\Filament\\Pages\\Dashboard' => $baseDir . '/app/Filament/Pages/Dashboard.php',
     'App\\Filament\\Resources\\Abouts\\AboutResource' => $baseDir . '/app/Filament/Resources/Abouts/AboutResource.php',
     'App\\Filament\\Resources\\Abouts\\Pages\\CreateAbout' => $baseDir . '/app/Filament/Resources/Abouts/Pages/CreateAbout.php',
     'App\\Filament\\Resources\\Abouts\\Pages\\EditAbout' => $baseDir . '/app/Filament/Resources/Abouts/Pages/EditAbout.php',

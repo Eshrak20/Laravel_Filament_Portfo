@@ -25,6 +25,7 @@ class Blog extends Model
 
     protected $casts = [
         'published_at' => 'datetime',
+        'is_featured'    => 'boolean',
     ];
     public function getFeaturedImageAttribute($value)
     {

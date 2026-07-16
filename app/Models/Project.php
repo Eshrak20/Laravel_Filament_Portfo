@@ -83,6 +83,7 @@ class Project extends Model
         return $value;
     }
     protected $casts = [
+        'is_featured'    => 'boolean',
         'gallery_images' => 'array',
         'start_date'     => 'date',
         'handover_date'  => 'date',
