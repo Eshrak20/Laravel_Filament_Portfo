@@ -17,9 +17,7 @@ class HomeMetricsTable
                 TextColumn::make('id')
                     ->numeric()
                     ->sortable(),
-                TextColumn::make('home_section_id'),
-                TextColumn::make('section.title')
-                ->label('Project Title'),
+
                 TextColumn::make('name')
                     ->searchable(),
                 TextColumn::make('value')

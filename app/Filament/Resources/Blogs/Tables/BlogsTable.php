@@ -16,7 +16,15 @@ class BlogsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->defaultSort('updated_at', 'desc')
             ->columns([
+                TextColumn::make('status')
+                    ->badge()
+                    ->colors([
+                        'draft' => 'danger',
+                        'published' => 'success',
+                    ]),
+
                 ImageColumn::make('featured_image')
                     ->label('Image')
                     ->disk('public')
@@ -25,6 +33,10 @@ class BlogsTable
                 IconColumn::make('is_featured')
                     ->label('Featured')
                     ->boolean()
+                    ->sortable(),
+                TextColumn::make('sort_order')
+                    ->label('Order')
+                    ->numeric()
                     ->sortable(),
                 TextColumn::make('title')
                     ->searchable()
@@ -35,12 +47,6 @@ class BlogsTable
                     ->sortable()
                     ->toggleable(),
 
-                TextColumn::make('status')
-                    ->badge()
-                    ->colors([
-                        'draft' => 'gray',
-                        'published' => 'success',
-                    ]),
 
                 TextColumn::make('published_at')
                     ->label('Published')

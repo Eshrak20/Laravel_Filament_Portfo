@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Projects\Schemas;
 
+use App\Models\Project;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
@@ -34,8 +35,7 @@ class ProjectForm
                             ->live(onBlur: true)
                             ->reactive()
                             ->afterStateUpdated(
-                                fn($state, callable $set) =>
-                                $set('slug', Str::slug($state))
+                                fn($state, callable $set) => $set('slug', Str::slug($state))
                             ),
 
                         TextInput::make('slug')
@@ -76,6 +76,14 @@ class ProjectForm
                                 'backend' => 'Backend',
                                 'fullstack' => 'Full Stack',
                             ]),
+                        TextInput::make('sort_order')
+                            ->label('Sort Order')
+                            ->numeric()
+                            ->integer()
+                            ->minValue(1)
+                            ->default(fn() => (Project::max('sort_order') ?? 0) + 1)
+                            ->helperText('Lower numbers appear first.')
+                            ->columnSpan(1),
                         Toggle::make('is_featured')
                             ->label('Featured Project')
                             ->default(false)

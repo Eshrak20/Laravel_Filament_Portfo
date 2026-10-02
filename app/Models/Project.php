@@ -3,19 +3,19 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Spatie\MediaLibrary\HasMedia;
-use Spatie\MediaLibrary\InteractsWithMedia;
-use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
+/**
+ * @method static max(string $string)
+ */
 class Project extends Model
 {
-
     protected $fillable = [
         // Core
         'project_name',
         'slug',
         'project_type',
         'project_category',
+        'sort_order',
         'is_featured',
         'status',
 
@@ -52,43 +52,49 @@ class Project extends Model
         'seo_description',
     ];
 
+    protected $casts = [
+        'sort_order'     => 'integer',
+        'is_featured'    => 'boolean',
+        'gallery_images' => 'array',
+        'start_date'     => 'date',
+        'handover_date'  => 'date',
+        'client_rating'  => 'integer',
+    ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Project $project) {
+            if (!$project->sort_order) {
+                $project->sort_order = (static::max('sort_order') ?? 0) + 1;
+            }
+        });
+    }
 
     public function getImageAttribute($value)
     {
-        if (! $value) {
+        if (!$value) {
             return null;
         }
 
-        // Check if the request is from API (prefix or expects JSON)
         if (request()->is('api/*') || request()->expectsJson()) {
             return asset('storage/' . $value);
         }
 
-        // For Filament or web usage
         return $value;
     }
 
     public function getBannerAttribute($value)
     {
-        if (! $value) {
+        if (!$value) {
             return null;
         }
 
-        // Check if the request is from API (prefix or expects JSON)
         if (request()->is('api/*') || request()->expectsJson()) {
             return asset('storage/' . $value);
         }
 
-        // For Filament or web usage
         return $value;
     }
-    protected $casts = [
-        'is_featured'    => 'boolean',
-        'gallery_images' => 'array',
-        'start_date'     => 'date',
-        'handover_date'  => 'date',
-        'client_rating' => 'integer',
-    ];
 
     public function gallery()
     {

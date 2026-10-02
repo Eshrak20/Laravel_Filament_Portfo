@@ -24,12 +24,14 @@ class SocialLinksTable
                     ->colors([
                         'primary' => 'facebook',
                         'warning' => 'instagram',
-                        'info'    => 'linkedin',
-                        'danger'  => 'youtube',
+                        'info' => 'linkedin',
+                        'danger' => 'youtube',
                         'success' => 'whatsapp',
-                        'gray'    => 'twitter',
-                    ])
-                    ->sortable(),
+                        'gray' => 'twitter',
+                        'secondary' => 'cv',
+                        'secondary' => 'resume',
+                        'secondary' => 'discord',
+                    ])->sortable(),
 
                 TextColumn::make('icon'),
 

@@ -19,6 +19,7 @@ class ProjectsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->defaultSort('updated_at', 'desc')
             ->columns([
 
                 TextColumn::make('id')
@@ -41,7 +42,7 @@ class ProjectsTable
 
                 BadgeColumn::make('project_type')
                     ->colors([
-                        'info'    => 'web',
+                        'info' => 'web',
                         'success' => 'mobile',
                         'warning' => 'desktop',
                         'primary' => 'api',
@@ -50,7 +51,7 @@ class ProjectsTable
 
                 BadgeColumn::make('project_category')
                     ->colors([
-                        'info'    => 'frontend',
+                        'info' => 'frontend',
                         'success' => 'backend',
                         'warning' => 'fullstack',
                     ])
@@ -60,7 +61,7 @@ class ProjectsTable
                     ->colors([
                         'warning' => 'ongoing',
                         'success' => 'completed',
-                        'danger'  => 'paused',
+                        'danger' => 'paused',
                     ])
                     ->sortable(),
 

@@ -9,89 +9,70 @@ class ProjectController extends Controller
 {
     public function index(Request $request)
     {
-        $perPage = $request->input('per_page', 10);
+        $perPage = min(
+            (int)$request->input('per_page', 20),
+            100
+        );
 
-        $projects = Project::query()
-
-            // Status
+        $query = Project::query()
+            ->when($request->filled('project_type'), function ($query) use ($request) {
+                $query->where('project_type', $request->project_type);
+            })
+            ->when($request->filled('project_category'), function ($query) use ($request) {
+                $query->where('project_category', $request->project_category);
+            })
             ->when($request->filled('status'), function ($query) use ($request) {
                 $query->where('status', $request->status);
             })
-
-            // Featured
             ->when($request->filled('is_featured'), function ($query) use ($request) {
-                $query->where('is_featured', filter_var($request->is_featured, FILTER_VALIDATE_BOOLEAN));
-            })
+                $query->where(
+                    'is_featured',
+                    filter_var($request->is_featured, FILTER_VALIDATE_BOOLEAN)
+                );
+            });
 
-            // Start Date
-            ->when($request->filled('start_date'), function ($query) use ($request) {
-                $query->whereDate('start_date', $request->start_date);
-            })
+        /*
+         * Sorting
+         */
+        switch ($request->input('sort', 'latest')) {
 
-            // Handover Date
-            ->when($request->filled('handover_date'), function ($query) use ($request) {
-                $query->whereDate('handover_date', $request->handover_date);
-            })
+            case 'oldest':
+                $query
+                    ->orderBy('updated_at', 'asc')
+                    ->orderBy('id', 'asc');
+                break;
 
-            // Updated Date
-            ->when($request->filled('updated_at'), function ($query) use ($request) {
-                $query->whereDate('updated_at', $request->updated_at);
-            })
+            case 'featured':
+                $query
+                    ->orderByDesc('is_featured')
+                    ->orderByDesc('updated_at')
+                    ->orderByDesc('id');
+                break;
 
-            ->latest('updated_at')
-            ->paginate($perPage);
+            case 'not_featured':
+                $query
+                    ->orderBy('is_featured', 'asc')
+                    ->orderByDesc('updated_at')
+                    ->orderByDesc('id');
+                break;
 
-        $projects->getCollection()->transform(function ($p) {
-            return [
-                'id' => $p->id,
+            case 'latest':
+            default:
+                /*
+                 * Featured first,
+                 * then latest updated.
+                 */
+                $query
+                    ->orderByDesc('is_featured')
+                    ->orderByDesc('updated_at')
+                    ->orderByDesc('id');
+                break;
+        }
 
-                // Core
-                'project_name'     => $p->project_name,
-                'slug'             => $p->slug,
-                'project_type'     => $p->project_type,
-                'project_category' => $p->project_category,
-                'status'           => $p->status,
-                'is_featured'      => $p->is_featured,
+        $projects = $query->paginate($perPage);
 
-                // Descriptions
-                'short_description' => $p->short_description,
-                'description'       => $p->description,
-
-                // Tech Stack
-                'frontend_tech' => $p->frontend_tech,
-                'backend_tech'  => $p->backend_tech,
-                'database_tech' => $p->database_tech,
-                'tools'         => $p->tools,
-
-                // Client
-                'client_name'    => $p->client_name,
-                'client_company' => $p->client_company,
-                'client_review'  => $p->client_review,
-                'client_rating'  => $p->client_rating,
-
-                // Media
-                'banner'    => $p->banner,
-                'thumbnail' => $p->thumbnail,
-                'gallery_images' => collect($p->gallery_images ?? [])
-                    ->map(fn ($img) => $this->storageUrl($img))
-                    ->values(),
-
-                'project_video' => $p->project_video,
-                'live_url'      => $p->live_url,
-                'github_url'    => $p->github_url,
-
-                // Timeline
-                'start_date'    => $p->start_date,
-                'handover_date' => $p->handover_date,
-
-                // SEO
-                'seo_title'       => $p->seo_title,
-                'seo_description' => $p->seo_description,
-
-                // Timestamps
-                'created_at' => $p->created_at,
-                'updated_at' => $p->updated_at,
-            ];
+        $projects->getCollection()->transform(function ($project) {
+            return $this->formatProject($project);
         });
 
         return response()->json([
@@ -100,9 +81,9 @@ class ProjectController extends Controller
             'data' => $projects->items(),
             'meta' => [
                 'current_page' => $projects->currentPage(),
-                'last_page'    => $projects->lastPage(),
-                'per_page'     => $projects->perPage(),
-                'total'        => $projects->total(),
+                'last_page' => $projects->lastPage(),
+                'per_page' => $projects->perPage(),
+                'total' => $projects->total(),
             ],
         ]);
     }
@@ -112,66 +93,96 @@ class ProjectController extends Controller
         $project = Project::query()
             ->where('slug', $slug)
 
-            ->when($request->filled('status'), fn($q) => $q->where('status', $request->status))
-
-            ->when($request->filled('is_featured'), function ($q) use ($request) {
-                $q->where('is_featured', filter_var($request->is_featured, FILTER_VALIDATE_BOOLEAN));
+            // Status
+            ->when($request->filled('status'), function ($q) use ($request) {
+                $q->where('status', $request->status);
             })
 
-            ->when($request->filled('start_date'), fn($q) => $q->whereDate('start_date', $request->start_date))
+            // Featured
+            ->when($request->filled('is_featured'), function ($q) use ($request) {
+                $q->where(
+                    'is_featured',
+                    filter_var($request->is_featured, FILTER_VALIDATE_BOOLEAN)
+                );
+            })
 
-            ->when($request->filled('handover_date'), fn($q) => $q->whereDate('handover_date', $request->handover_date))
+            // Start Date
+            ->when($request->filled('start_date'), function ($q) use ($request) {
+                $q->whereDate('start_date', $request->start_date);
+            })
 
-            ->when($request->filled('updated_at'), fn($q) => $q->whereDate('updated_at', $request->updated_at))
+            // Handover Date
+            ->when($request->filled('handover_date'), function ($q) use ($request) {
+                $q->whereDate('handover_date', $request->handover_date);
+            })
 
+            // Updated Date
+            ->when($request->filled('updated_at'), function ($q) use ($request) {
+                $q->whereDate('updated_at', $request->updated_at);
+            })
             ->firstOrFail();
 
         return response()->json([
             'success' => true,
             'message' => 'Project fetched successfully',
-            'data' => [
-                'id' => $project->id,
-
-                'project_name'     => $project->project_name,
-                'slug'             => $project->slug,
-                'project_type'     => $project->project_type,
-                'project_category' => $project->project_category,
-                'status'           => $project->status,
-                'is_featured'      => $project->is_featured,
-
-                'short_description' => $project->short_description,
-                'description'       => $project->description,
-
-                'frontend_tech' => $project->frontend_tech,
-                'backend_tech'  => $project->backend_tech,
-                'database_tech' => $project->database_tech,
-                'tools'         => $project->tools,
-
-                'client_name'    => $project->client_name,
-                'client_company' => $project->client_company,
-                'client_review'  => $project->client_review,
-                'client_rating'  => $project->client_rating,
-
-                'banner'    => $project->banner,
-                'thumbnail' => $project->thumbnail,
-                'gallery_images' => collect($project->gallery_images ?? [])
-                    ->map(fn ($img) => $this->storageUrl($img))
-                    ->values(),
-
-                'project_video' => $project->project_video,
-                'live_url'      => $project->live_url,
-                'github_url'    => $project->github_url,
-
-                'start_date'    => $project->start_date,
-                'handover_date' => $project->handover_date,
-
-                'seo_title'       => $project->seo_title,
-                'seo_description' => $project->seo_description,
-
-                'created_at' => $project->created_at,
-                'updated_at' => $project->updated_at,
-            ],
+            'data' => $this->formatProject($project),
         ]);
+    }
+
+    /**
+     * Format project response.
+     */
+    private function formatProject(Project $project): array
+    {
+        return [
+            'id' => $project->id,
+
+            'project_name' => $project->project_name,
+            'slug' => $project->slug,
+
+            'project_type' => $project->project_type,
+            'project_category' => $project->project_category,
+
+            'sort_order' => $project->sort_order,
+            'is_featured' => $project->is_featured,
+
+            'status' => $project->status,
+
+            'short_description' => $project->short_description,
+            'description' => $project->description,
+
+            'frontend_tech' => $project->frontend_tech,
+            'backend_tech' => $project->backend_tech,
+            'database_tech' => $project->database_tech,
+            'tools' => $project->tools,
+
+            'client_name' => $project->client_name,
+            'client_company' => $project->client_company,
+            'client_review' => $project->client_review,
+            'client_rating' => $project->client_rating,
+
+            'banner' => $project->banner,
+            'thumbnail' => $project->thumbnail,
+
+            'gallery_images' => collect(
+                $project->gallery_images ?? []
+            )
+                ->map(fn($image) => $this->storageUrl($image))
+                ->values(),
+
+            'project_video' => $project->project_video,
+            'live_url' => $project->live_url,
+            'github_url' => $project->github_url,
+
+            'start_date' => $project->start_date,
+            'handover_date' => $project->handover_date,
+
+            'seo_title' => $project->seo_title,
+            'seo_description' => $project->seo_description,
+
+            'created_at' => $project->created_at,
+            'updated_at' => $project->updated_at,
+        ];
     }
 
     private function storageUrl($path)

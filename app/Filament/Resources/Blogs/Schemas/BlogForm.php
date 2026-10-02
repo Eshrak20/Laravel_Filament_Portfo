@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Blogs\Schemas;
 
+use App\Models\Blog;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\RichEditor;
@@ -26,8 +27,7 @@ class BlogForm
                     ->maxLength(255)
                     ->reactive()
                     ->afterStateUpdated(
-                        fn($state, callable $set) =>
-                        $set('slug', Str::slug($state))
+                        fn($state, callable $set) => $set('slug', Str::slug($state))
                     )
                     ->columnSpan(2),
 
@@ -40,7 +40,11 @@ class BlogForm
                     ->label('Title (Bangla)')
                     ->maxLength(255)
                     ->columnSpan(2),
-
+                TextInput::make('sort_order')
+                    ->label('Order')
+                    ->numeric()
+                    ->minValue(1)
+                    ->default(fn() => (Blog::max('sort_order') ?? 0) + 1),
                 Select::make('category_id')
                     ->relationship('category', 'name')
                     ->searchable()
@@ -48,15 +52,45 @@ class BlogForm
                     ->nullable()
                     ->columnSpan(1),
 
+                // ================= STATUS =================
+                Select::make('status')
+                    ->options([
+                        'draft' => 'Draft',
+                        'published' => 'Published',
+                    ])
+                    ->default('draft')
+                    ->required()
+                    ->columnSpan(1),
                 FileUpload::make('featured_image')
                     ->image()
                     ->directory('blogs')
                     ->disk('public')
                     ->imagePreviewHeight('200')
+                    ->nullable(),
+                DateTimePicker::make('published_at')
+                    ->label('Publish Date')
+                    ->default(now())
                     ->nullable()
-                    ->columnSpanFull(),
+                    ->columnSpan(2),
 
 
+                Toggle::make('is_featured')
+                    ->label('Featured Blog')
+                    ->default(false)
+                    ->inline(false)
+                    ->columnSpan(1),
+                // ================= SUMMARY (SIDE BY SIDE) =================
+                Grid::make(2)
+                    ->columnSpanFull()
+                    ->schema([
+                        RichEditor::make('summary')
+                            ->label('Summary (English)')
+                            ->nullable(),
+
+                        RichEditor::make('summary_bng')
+                            ->label('Summary (Bangla)')
+                            ->nullable(),
+                    ]),
 
                 // ================= CONTENT (SIDE BY SIDE, BIG) =================
                 Grid::make(2)
@@ -73,38 +107,7 @@ class BlogForm
                             ->nullable(),
                     ]),
 
-                // ================= SUMMARY (SIDE BY SIDE) =================
-                Grid::make(2)
-                    ->columnSpanFull()
-                    ->schema([
-                        RichEditor::make('summary')
-                            ->label('Summary (English)')
-                            ->nullable(),
 
-                        RichEditor::make('summary_bng')
-                            ->label('Summary (Bangla)')
-                            ->nullable(),
-                    ]),
-
-                // ================= STATUS =================
-                Select::make('status')
-                    ->options([
-                        'draft' => 'Draft',
-                        'published' => 'Published',
-                    ])
-                    ->default('draft')
-                    ->required()
-                    ->columnSpan(1),
-                Toggle::make('is_featured')
-                    ->label('Featured Blog')
-                    ->default(false)
-                    ->inline(false)
-                    ->columnSpan(1),
-                DateTimePicker::make('published_at')
-                    ->label('Publish Date')
-                    ->default(now())
-                    ->nullable()
-                    ->columnSpan(2),
             ]);
     }
 }

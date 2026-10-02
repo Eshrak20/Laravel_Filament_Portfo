@@ -25,12 +25,15 @@ class SocialLinkForm
                         Select::make('platform')
                             ->required()
                             ->options([
-                                'facebook'  => 'Facebook',
-                                'instagram'=> 'Instagram',
-                                'linkedin'  => 'LinkedIn',
-                                'youtube'   => 'YouTube',
-                                'whatsapp'  => 'WhatsApp',
-                                'twitter'   => 'Twitter (X)',
+                                'facebook' => 'Facebook',
+                                'instagram' => 'Instagram',
+                                'linkedin' => 'LinkedIn',
+                                'youtube' => 'YouTube',
+                                'whatsapp' => 'WhatsApp',
+                                'twitter' => 'Twitter (X)',
+                                'cv' => 'CV',
+                                'resume' => 'Resume',
+                                'discord' => 'Discord',
                             ]),
 
                         TextInput::make('url')
