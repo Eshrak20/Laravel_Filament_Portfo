@@ -39,6 +39,7 @@ class Project extends Model
 
         // Media
         'banner',
+        'image_folder_key',
         'thumbnail',
         'gallery_images',
         'project_video',
@@ -58,6 +59,8 @@ class Project extends Model
         'is_published' => false,
     ];
 
+    protected $hidden = ['image_folder_key'];
+
     protected $casts = [
 
         'sort_order'     => 'integer',
@@ -68,6 +71,11 @@ class Project extends Model
         'handover_date'  => 'date',
         'client_rating'  => 'integer',
     ];
+
+    public function imageDirectory(): string
+    {
+        return 'projects/project-' . ($this->image_folder_key ?? $this->getKey());
+    }
 
     protected static function booted(): void
     {

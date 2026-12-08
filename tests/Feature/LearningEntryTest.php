@@ -20,6 +20,9 @@ class LearningEntryTest extends TestCase
 
         (require database_path('migrations/2026_12_08_000001_make_learning_entry_media_optional.php'))->up();
 
+        (require database_path('migrations/2025_12_19_151440_create_projects_table.php'))->up();
+        (require database_path('migrations/2026_12_08_000003_add_image_folder_keys_to_projects_and_learning_entries.php'))->up();
+
         config([
             'cloudinary.cloud_name' => 'test-account',
             'cloudinary.api_key' => 'test-key',

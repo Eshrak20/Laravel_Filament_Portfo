@@ -20,17 +20,25 @@ class LearningEntry extends Model
         'short_description',
         'description',
         'image',
+        'image_folder_key',
         'video_url',
         'external_url',
         'sort_order',
         'is_featured',
     ];
 
+    protected $hidden = ['image_folder_key'];
+
     protected $casts = [
 
         'sort_order' => 'integer',
         'is_featured' => 'boolean',
     ];
+
+    public function imageDirectory(): string
+    {
+        return 'courses-and-certifications/entry-' . ($this->image_folder_key ?? $this->getKey());
+    }
 
     protected static function booted(): void
     {

@@ -4,7 +4,13 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\Blogs\Pages\CreateBlog;
 use App\Filament\Resources\Blogs\Schemas\BlogForm;
+use App\Filament\Resources\CoursesAndCertifications\LearningEntryResource;
+use App\Filament\Resources\CoursesAndCertifications\Pages\CreateLearningEntry;
+use App\Filament\Resources\Projects\Pages\CreateProject;
+use App\Filament\Resources\Projects\Schemas\ProjectForm;
 use App\Models\Blog;
+use App\Models\LearningEntry;
+use App\Models\Project;
 use App\Support\CloudinaryImages;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Schema\Blueprint;
@@ -40,6 +46,38 @@ class CloudinaryFoldersTest extends TestCase
         $this->assertBlogFolder($schema->model($legacyBlog), 'blogs/blog-' . $legacyBlog->id);
     }
 
+    public function test_project_uploads_use_media_subfolders_for_each_project(): void
+    {
+        $page = new CreateProject;
+        $page->imageFolderKey = '01k5gqj4yjgkk5vg7fb8fpytnh';
+        $schema = ProjectForm::configure(Schema::make($page)->model(Project::class));
+        $directory = 'projects/project-' . $page->imageFolderKey;
+
+        $this->assertProjectFolders($schema, $directory);
+
+        $project = new Project(['image_folder_key' => $page->imageFolderKey]);
+        $this->assertProjectFolders($schema->model($project), $directory);
+
+        $legacyProject = (new Project)->newFromBuilder(['id' => 12]);
+        $this->assertProjectFolders($schema->model($legacyProject), 'projects/project-12');
+    }
+
+    public function test_certificate_image_and_editor_uploads_share_an_entry_folder(): void
+    {
+        $page = new CreateLearningEntry;
+        $page->imageFolderKey = '01k5gqj4yjgkk5vg7fb8fpytnh';
+        $schema = LearningEntryResource::form(Schema::make($page)->model(LearningEntry::class));
+        $directory = 'courses-and-certifications/entry-' . $page->imageFolderKey;
+
+        $this->assertLearningEntryFolders($schema, $directory);
+
+        $entry = new LearningEntry(['type' => 'certification', 'image_folder_key' => $page->imageFolderKey]);
+        $this->assertLearningEntryFolders($schema->model($entry), $directory);
+
+        $legacyEntry = (new LearningEntry)->newFromBuilder(['id' => 12, 'type' => 'certification']);
+        $this->assertLearningEntryFolders($schema->model($legacyEntry), 'courses-and-certifications/entry-12');
+    }
+
     public function test_dynamic_upload_sets_media_library_folder_and_retains_the_public_id(): void
     {
         config([
@@ -70,6 +108,24 @@ class CloudinaryFoldersTest extends TestCase
             if (is_resource($stream)) {
                 fclose($stream);
             }
+        }
+    }
+
+    private function assertProjectFolders(Schema $schema, string $directory): void
+    {
+        foreach (['banner' => 'banner', 'thumbnail' => 'thumbnail', 'gallery_images' => 'gallery'] as $field => $folder) {
+            $this->assertSame("$directory/$folder", $schema->getComponentByStatePath($field)->getDirectory());
+        }
+
+        $this->assertSame("$directory/description", $schema->getComponentByStatePath('description')->getFileAttachmentsDirectory());
+    }
+
+    private function assertLearningEntryFolders(Schema $schema, string $directory): void
+    {
+        $this->assertSame("$directory/image", $schema->getComponentByStatePath('image')->getDirectory());
+
+        foreach (['short_description', 'description'] as $field) {
+            $this->assertSame("$directory/description", $schema->getComponentByStatePath($field)->getFileAttachmentsDirectory());
         }
     }
 

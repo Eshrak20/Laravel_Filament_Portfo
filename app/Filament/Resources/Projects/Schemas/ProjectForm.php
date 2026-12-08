@@ -10,6 +10,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
+use Filament\Resources\Pages\Page;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -19,6 +20,9 @@ class ProjectForm
 {
     public static function configure(Schema $schema): Schema
     {
+        $imageDirectory = fn (Page $livewire, ?Project $record): string => ($record
+            ?? new Project(['image_folder_key' => $livewire->imageFolderKey]))->imageDirectory();
+
         return $schema->components([
 
             /*
@@ -50,7 +54,7 @@ class ProjectForm
 
 
                     CloudinaryRichEditor::make('description')
-                        ->fileAttachmentsDirectory('projects/editor')
+                        ->fileAttachmentsDirectory(fn (Page $livewire, ?Project $record): string => $imageDirectory($livewire, $record) . '/description')
                         ->columnSpanFull(),
                 ]),
 
@@ -152,14 +156,14 @@ class ProjectForm
                 ->schema([
                     CloudinaryImageUpload::make('banner')
                         ->image()
-                        ->directory('projects/banners')
+                        ->directory(fn (Page $livewire, ?Project $record): string => $imageDirectory($livewire, $record) . '/banner')
                         ->maxFiles(1)
                         ->nullable()
                         ->dehydrateStateUsing(fn($state) => is_array($state) ? $state[0] ?? null : $state),
 
                     CloudinaryImageUpload::make('thumbnail')
                         ->image()
-                        ->directory('projects/thumbnails')
+                        ->directory(fn (Page $livewire, ?Project $record): string => $imageDirectory($livewire, $record) . '/thumbnail')
                         ->maxFiles(1)
                         ->nullable()
                         ->dehydrateStateUsing(fn($state) => is_array($state) ? $state[0] ?? null : $state),
@@ -168,7 +172,7 @@ class ProjectForm
                         ->image()
                         ->multiple()
                         ->reorderable()
-                        ->directory('projects/gallery')
+                        ->directory(fn (Page $livewire, ?Project $record): string => $imageDirectory($livewire, $record) . '/gallery')
                         ->columnSpanFull(),
 
                     TextInput::make('project_video')

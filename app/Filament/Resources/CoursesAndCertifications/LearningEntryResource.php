@@ -19,6 +19,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Resources\Pages\Page;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -45,6 +46,9 @@ class LearningEntryResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
+        $imageDirectory = fn (Page $livewire, ?LearningEntry $record): string => ($record
+            ?? new LearningEntry(['image_folder_key' => $livewire->imageFolderKey]))->imageDirectory();
+
         return $schema->components([
             Section::make('Basic Information')
                 ->columns(2)
@@ -56,17 +60,17 @@ class LearningEntryResource extends Resource
                         ->dehydrateStateUsing(fn (?string $state): string => $state ?: 'course'),
                     TextInput::make('provider')->maxLength(255),
                     CloudinaryRichEditor::make('short_description')
-                        ->fileAttachmentsDirectory('learning/editor')
+                        ->fileAttachmentsDirectory(fn (Page $livewire, ?LearningEntry $record): string => $imageDirectory($livewire, $record) . '/description')
                         ->columnSpanFull(),
                     CloudinaryRichEditor::make('description')
-                        ->fileAttachmentsDirectory('learning/editor')
+                        ->fileAttachmentsDirectory(fn (Page $livewire, ?LearningEntry $record): string => $imageDirectory($livewire, $record) . '/description')
                         ->columnSpanFull(),
                 ]),
             Section::make('Media')
                 ->schema([
                     CloudinaryImageUpload::make('image')
                         ->image()
-                        ->directory('learning/images')
+                        ->directory(fn (Page $livewire, ?LearningEntry $record): string => $imageDirectory($livewire, $record) . '/image')
                         ->maxFiles(1)
                         ->dehydrateStateUsing(function (?string $state, CloudinaryImageUpload $component): ?string {
                             if (blank($state)) {
@@ -75,7 +79,8 @@ class LearningEntryResource extends Resource
 
                             $publicId = app(CloudinaryImages::class)->publicId($state ?? '');
 
-                            if (! str_starts_with($publicId ?? '', 'learning/images/')) {
+                            if (! str_starts_with($publicId ?? '', 'learning/images/')
+                                && ! str_starts_with($publicId ?? '', $component->getDirectory() . '/')) {
                                 throw ValidationException::withMessages([
                                     $component->getStatePath() => 'Upload an image to Cloudinary.',
                                 ]);

@@ -3,6 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\Blog;
+use App\Models\LearningEntry;
+use App\Models\Project;
 use App\Support\CloudinaryImages;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -21,14 +23,15 @@ class MigrateImagesToCloudinary extends Command
     {
         $fields = [
             'projects' => [
-                'banner' => 'projects/banners',
-                'thumbnail' => 'projects/thumbnails',
-                'image' => 'projects',
-                'gallery_images' => 'projects/gallery',
+                'banner' => 'banner',
+                'thumbnail' => 'thumbnail',
+                'image' => 'image',
+                'gallery_images' => 'gallery',
             ],
             'blogs' => ['featured_image' => 'blogs'],
+            'learning_entries' => ['image' => 'image'],
             'gallery_images' => ['image' => 'gallery-images'],
-            'project_galleries' => ['image' => 'projects/gallery'],
+            'project_galleries' => ['image' => 'gallery'],
             'abouts' => ['banner' => 'about'],
             'home_sections' => ['image' => 'home-sections'],
             'home_banners' => ['image' => 'home-banners'],
@@ -52,8 +55,12 @@ class MigrateImagesToCloudinary extends Command
             $columns = array_intersect_key($columns, array_flip($tableColumns));
             $query = DB::table($table)->select('id', ...array_keys($columns));
 
-            if ($table === 'blogs' && in_array('image_folder_key', $tableColumns, true)) {
+            if (in_array('image_folder_key', $tableColumns, true)) {
                 $query->addSelect('image_folder_key');
+            }
+
+            if ($table === 'project_galleries') {
+                $query->addSelect('project_id');
             }
 
             foreach ($query->lazyById() as $record) {
@@ -68,9 +75,13 @@ class MigrateImagesToCloudinary extends Command
                         $paths = $column === 'gallery_images'
                             ? json_decode($original, true, 512, JSON_THROW_ON_ERROR)
                             : $original;
-                        if ($table === 'blogs') {
-                            $directory = (new Blog)->newFromBuilder((array) $record)->imageDirectory();
-                        }
+                        $directory = match ($table) {
+                            'blogs' => (new Blog)->newFromBuilder((array) $record)->imageDirectory(),
+                            'projects' => (new Project)->newFromBuilder((array) $record)->imageDirectory() . '/' . $directory,
+                            'learning_entries' => (new LearningEntry)->newFromBuilder((array) $record)->imageDirectory() . '/' . $directory,
+                            'project_galleries' => Project::findOrFail($record->project_id)->imageDirectory() . '/' . $directory,
+                            default => $directory,
+                        };
 
                         $convert = fn (?string $path) => $this->migratePath($cloudinary, $path, $directory, $dryRun);
                         $result = is_array($paths) ? array_map($convert, $paths) : $convert($paths);
