@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Blog;
 use App\Support\CloudinaryImages;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -47,9 +48,15 @@ class MigrateImagesToCloudinary extends Command
                 continue;
             }
 
-            $columns = array_intersect_key($columns, array_flip(Schema::getColumnListing($table)));
+            $tableColumns = Schema::getColumnListing($table);
+            $columns = array_intersect_key($columns, array_flip($tableColumns));
+            $query = DB::table($table)->select('id', ...array_keys($columns));
 
-            foreach (DB::table($table)->select('id', ...array_keys($columns))->lazyById() as $record) {
+            if ($table === 'blogs' && in_array('image_folder_key', $tableColumns, true)) {
+                $query->addSelect('image_folder_key');
+            }
+
+            foreach ($query->lazyById() as $record) {
                 foreach ($columns as $column => $directory) {
                     $original = $record->{$column};
 
@@ -61,6 +68,10 @@ class MigrateImagesToCloudinary extends Command
                         $paths = $column === 'gallery_images'
                             ? json_decode($original, true, 512, JSON_THROW_ON_ERROR)
                             : $original;
+                        if ($table === 'blogs') {
+                            $directory = (new Blog)->newFromBuilder((array) $record)->imageDirectory();
+                        }
+
                         $convert = fn (?string $path) => $this->migratePath($cloudinary, $path, $directory, $dryRun);
                         $result = is_array($paths) ? array_map($convert, $paths) : $convert($paths);
 

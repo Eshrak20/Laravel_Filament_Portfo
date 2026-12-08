@@ -14,17 +14,21 @@ class CloudinaryImages
     /** @param resource $stream */
     public function upload($stream, string $filename, string $publicId): string
     {
-        $parameters = $this->signedParameters([
+        $parameters = [
             'overwrite' => 'false',
             'public_id' => $publicId,
-        ]);
+        ];
+
+        if (config('cloudinary.folder_mode') === 'dynamic' && str_contains($publicId, '/')) {
+            $parameters['asset_folder'] = dirname($publicId);
+        }
 
         try {
             $response = Http::acceptJson()
                 ->connectTimeout(5)
                 ->timeout(45)
                 ->attach('file', $stream, basename($filename))
-                ->post($this->endpoint('upload'), $parameters);
+                ->post($this->endpoint('upload'), $this->signedParameters($parameters));
         } catch (ConnectionException) {
             throw new RuntimeException('Could not reach Cloudinary.');
         }

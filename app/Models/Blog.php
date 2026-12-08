@@ -20,6 +20,7 @@ class Blog extends Model
         'content_bng',
         'summary_bng',
         'featured_image',
+        'image_folder_key',
         'staff_id',
         'category_id',
         'sort_order',
@@ -27,6 +28,8 @@ class Blog extends Model
         'is_featured',
         'published_at',
     ];
+    protected $hidden = ['image_folder_key'];
+
     protected $casts = [
         'published_at' => 'datetime',
         'is_featured' => 'boolean',
@@ -39,6 +42,11 @@ class Blog extends Model
                 $blog->sort_order = (static::max('sort_order') ?? 0) + 1;
             }
         });
+    }
+
+    public function imageDirectory(): string
+    {
+        return 'blogs/' . ($this->image_folder_key ?? 'blog-' . $this->getKey());
     }
 
     public function getFeaturedImageAttribute($value)

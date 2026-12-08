@@ -20,17 +20,17 @@ class AboutForm
                         Grid::make(2)->schema([
 
                             CloudinaryRichEditor::make('who_we_are')
-                                ->fileAttachmentsDirectory('abouts/editor')
+                                ->fileAttachmentsDirectory('about/editor')
                                 ->label('Who We Are')
                                 ->columnSpanFull(),
 
                             CloudinaryRichEditor::make('mission')
-                                ->fileAttachmentsDirectory('abouts/editor')
+                                ->fileAttachmentsDirectory('about/editor')
                                 ->label('Our Mission')
                                 ->columnSpanFull(),
 
                             CloudinaryRichEditor::make('vission')
-                                ->fileAttachmentsDirectory('abouts/editor')
+                                ->fileAttachmentsDirectory('about/editor')
                                 ->label('Our Vision')
                                 ->columnSpanFull(),
                         ]),

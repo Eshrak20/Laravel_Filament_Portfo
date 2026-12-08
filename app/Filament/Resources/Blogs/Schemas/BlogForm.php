@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Blogs\Schemas;
 use App\Filament\Forms\Components\CloudinaryImageUpload;
 use App\Filament\Forms\Components\CloudinaryRichEditor;
 use App\Models\Blog;
+use Filament\Resources\Pages\Page;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -17,6 +18,10 @@ class BlogForm
 {
     public static function configure(Schema $schema): Schema
     {
+        // Editor attachments can upload before a new post has a database ID.
+        $imageDirectory = fn (Page $livewire, ?Blog $record): string => $record?->imageDirectory()
+            ?? 'blogs/' . $livewire->imageFolderKey;
+
         return $schema
             ->columns(3) // 🔥 Default 3-column layout
             ->components([
@@ -63,7 +68,7 @@ class BlogForm
                     ->columnSpan(1),
                 CloudinaryImageUpload::make('featured_image')
                     ->image()
-                    ->directory('blogs')
+                    ->directory($imageDirectory)
                     ->imagePreviewHeight('200')
                     ->nullable(),
                 DateTimePicker::make('published_at')
@@ -83,12 +88,12 @@ class BlogForm
                     ->columnSpanFull()
                     ->schema([
                         CloudinaryRichEditor::make('summary')
-                            ->fileAttachmentsDirectory('blogs/editor')
+                            ->fileAttachmentsDirectory($imageDirectory)
                             ->label('Summary (English)')
                             ->nullable(),
 
                         CloudinaryRichEditor::make('summary_bng')
-                            ->fileAttachmentsDirectory('blogs/editor')
+                            ->fileAttachmentsDirectory($imageDirectory)
                             ->label('Summary (Bangla)')
                             ->nullable(),
                     ]),
@@ -98,13 +103,13 @@ class BlogForm
                     ->columnSpanFull()
                     ->schema([
                         CloudinaryRichEditor::make('content')
-                            ->fileAttachmentsDirectory('blogs/editor')
+                            ->fileAttachmentsDirectory($imageDirectory)
                             ->label('Content (English)')
                             ->columnSpan(1)
                             ->nullable(),
 
                         CloudinaryRichEditor::make('content_bng')
-                            ->fileAttachmentsDirectory('blogs/editor')
+                            ->fileAttachmentsDirectory($imageDirectory)
                             ->label('Content (Bangla)')
                             ->columnSpan(1)
                             ->nullable(),

@@ -69,7 +69,16 @@ by Cloudinary, so the existing `CLOUDINARY_SECURE_URL` setting is optional.
 
 Filament uploads image fields and rich-text attachments directly from the Laravel server to
 Cloudinary when saving. Existing public-disk image fields still work and can be copied to
-Cloudinary with these commands:
+Cloudinary with the migration command below.
+
+New uploads appear under section folders in the Cloudinary Media Library. Each blog post
+has one folder under `blogs/` for its featured image and editor images. New posts use
+a stable folder key, while older posts use `blog-<id>`. Run `php artisan migrate` before
+creating new posts. The default `CLOUDINARY_FOLDER_MODE=dynamic` sets the Media Library
+folder explicitly. For a legacy fixed-folder environment, set
+`CLOUDINARY_FOLDER_MODE=fixed` and enable Auto-create folders in Cloudinary.
+
+To copy images from the public disk:
 
 ```sh
 php artisan images:migrate-to-cloudinary --dry-run
