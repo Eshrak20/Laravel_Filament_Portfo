@@ -58,7 +58,7 @@ class User extends Authenticatable implements FilamentUser
     protected static function booted()
     {
         static::deleting(function ($user) {
-            $user->staff()?->delete();
+            $user->staff()->first()?->delete();
         });
     }
 }

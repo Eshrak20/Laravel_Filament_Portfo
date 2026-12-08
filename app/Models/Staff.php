@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CloudinaryImages;
 use Illuminate\Database\Eloquent\Model;
 
 class Staff extends Model
@@ -49,7 +50,7 @@ class Staff extends Model
 
         // Check if the request is from API (prefix or expects JSON)
         if (request()->is('api/*') || request()->expectsJson()) {
-            return asset('storage/' . $value);
+            return CloudinaryImages::url($value);
         }
 
         // For Filament or web usage
@@ -70,9 +71,6 @@ class Staff extends Model
     }
     protected static function booted()
     {
-        static::deleting(function ($user) {
-            $user->staff()?->delete();
-        });
         static::created(function ($staff) {
             // Set position = id after creation
             if (!$staff->position) {

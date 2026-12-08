@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SocialLinkController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\LearningEntryController;
 use App\Http\Controllers\HomeSectionController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\StaffController;
@@ -34,11 +35,14 @@ Route::get('/social-links',[SocialLinkController::class, 'index']);
 
 Route::get('/projects',[ProjectController::class, 'index']);
 Route::get('/get-project-by-id/{slug}',[ProjectController::class, 'getProjectById']);
+Route::get('/courses-and-certifications', [LearningEntryController::class, 'index']);
+Route::get('/courses-and-certifications/{slug}', [LearningEntryController::class, 'show']);
 Route::post('/contact',[ContactController::class, 'create']);
 Route::get('/staffs',[StaffController::class, 'index']);
 Route::get('/gallery-images',[GalleryImageController::class, 'index']);
 Route::get('/gallery-videos',[GalleryVideoController::class, 'index']);
-Route::get('/testimonials',[TestimonialController::class, 'index']);
+Route::get('/testimonials', [TestimonialController::class, 'index']);
+Route::post('/testimonials', [TestimonialController::class, 'store'])->middleware('throttle:5,1');
 
 Route::get('/user', function (Request $request) {
     return $request->user();

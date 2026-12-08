@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Support\CloudinaryImages;
 use Illuminate\Database\Eloquent\Model;
 
 class GalleryImage extends Model
 {
-    protected $fillable = ['title', 'description', 'place', 'image'];
+    protected $fillable = [
+'title', 'description', 'place', 'image'];
 
     public function getImageAttribute($value)
     {
@@ -16,7 +18,7 @@ class GalleryImage extends Model
 
         // Check if the request is from API (prefix or expects JSON)
         if (request()->is('api/*') || request()->expectsJson()) {
-            return asset('storage/' . $value);
+            return CloudinaryImages::url($value);
         }
 
         // For Filament or web usage

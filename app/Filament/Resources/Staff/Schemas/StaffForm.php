@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\Staff\Schemas;
 
+use App\Filament\Forms\Components\CloudinaryImageUpload;
+use App\Filament\Forms\Components\CloudinaryRichEditor;
 use App\Models\Staff;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
-use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
@@ -85,7 +85,8 @@ class StaffForm
             Section::make('Biography')
                 ->description('Detailed profile description')
                 ->schema([
-                    RichEditor::make('bio')
+                    CloudinaryRichEditor::make('bio')
+                        ->fileAttachmentsDirectory('staff/editor')
                         ->columnSpanFull(),
                 ]),
 
@@ -123,9 +124,8 @@ class StaffForm
             Section::make('Profile Image')
                 ->description('Square image recommended')
                 ->schema([
-                    FileUpload::make('image')
+                    CloudinaryImageUpload::make('image')
                         ->image()
-                        ->disk('public')
                         ->directory('staff')
                         ->imageEditor()
                         ->imageCropAspectRatio('1:1')

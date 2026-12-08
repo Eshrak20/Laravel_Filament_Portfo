@@ -2,13 +2,15 @@
 
 namespace App\Filament\Resources\Testimonials\Schemas;
 
-use Filament\Schemas\Schema;
+use App\Filament\Forms\Components\CloudinaryImageUpload;
+use App\Models\Testimonial;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 
 class TestimonialForm
 {
@@ -45,10 +47,13 @@ class TestimonialForm
                             ->label('Company Title / Designation')
                             ->maxLength(255),
 
-                        FileUpload::make('company_image')   // New field
+                        Toggle::make('is_published')
+                            ->label('Published')
+                            ->default(true),
+
+                        CloudinaryImageUpload::make('company_image')
                             ->label('Company Picture')
                             ->image()
-                            ->disk('public')
                             ->directory('testimonials/company'),
                     ]),
 
@@ -60,9 +65,19 @@ class TestimonialForm
                         ->rows(4)
                         ->columnSpanFull(),
 
-                    FileUpload::make('image')
+                    CloudinaryImageUpload::make('images')
+                        ->label('Feedback photos')
                         ->image()
-                        ->disk('public')
+                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+                        ->multiple()
+                        ->reorderable()
+                        ->maxFiles(Testimonial::MAX_IMAGES)
+                        ->maxSize(Testimonial::MAX_IMAGE_KILOBYTES)
+                        ->directory('testimonials/feedback')
+                        ->columnSpanFull(),
+
+                    CloudinaryImageUpload::make('image')
+                        ->image()
                         ->directory('testimonials')
                         ->columnSpanFull(),
                 ]),

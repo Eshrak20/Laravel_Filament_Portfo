@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Support\CloudinaryImages;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use RuntimeException;
+use Throwable;
+
+class MigrateImagesToCloudinary extends Command
+{
+    protected $signature = 'images:migrate-to-cloudinary {--dry-run : List image fields that would be migrated}';
+
+    protected $description = 'Upload existing public-disk image fields to Cloudinary and update their URLs';
+
+    public function handle(CloudinaryImages $cloudinary): int
+    {
+        $fields = [
+            'projects' => [
+                'banner' => 'projects/banners',
+                'thumbnail' => 'projects/thumbnails',
+                'image' => 'projects',
+                'gallery_images' => 'projects/gallery',
+            ],
+            'blogs' => ['featured_image' => 'blogs'],
+            'gallery_images' => ['image' => 'gallery-images'],
+            'project_galleries' => ['image' => 'projects/gallery'],
+            'abouts' => ['banner' => 'about'],
+            'home_sections' => ['image' => 'home-sections'],
+            'home_banners' => ['image' => 'home-banners'],
+            'home_buildings' => ['image' => 'home-buildings'],
+            'services' => ['image' => 'services'],
+            'staff' => ['image' => 'staff'],
+            'testimonials' => ['image' => 'testimonials', 'company_image' => 'testimonials/company'],
+            'settings' => ['logo' => 'settings', 'logo_dark' => 'settings', 'favicon' => 'settings'],
+        ];
+
+        $updated = 0;
+        $failed = 0;
+        $dryRun = $this->option('dry-run');
+
+        foreach ($fields as $table => $columns) {
+            if (! Schema::hasTable($table)) {
+                continue;
+            }
+
+            $columns = array_intersect_key($columns, array_flip(Schema::getColumnListing($table)));
+
+            foreach (DB::table($table)->select('id', ...array_keys($columns))->lazyById() as $record) {
+                foreach ($columns as $column => $directory) {
+                    $original = $record->{$column};
+
+                    if ($original === null || $original === '') {
+                        continue;
+                    }
+
+                    try {
+                        $paths = $column === 'gallery_images'
+                            ? json_decode($original, true, 512, JSON_THROW_ON_ERROR)
+                            : $original;
+                        $convert = fn (?string $path) => $this->migratePath($cloudinary, $path, $directory, $dryRun);
+                        $result = is_array($paths) ? array_map($convert, $paths) : $convert($paths);
+
+                        if ($result === $paths) {
+                            continue;
+                        }
+
+                        if ($dryRun) {
+                            $this->line("Would migrate {$table} #{$record->id} {$column}");
+                            $updated++;
+
+                            continue;
+                        }
+
+                        $updated += DB::transaction(function () use ($table, $record, $column, $original, $result) {
+                            $row = DB::table($table)->where('id', $record->id);
+
+                            if ((clone $row)->lockForUpdate()->value($column) !== $original) {
+                                return 0;
+                            }
+
+                            $value = is_array($result) ? json_encode($result, JSON_THROW_ON_ERROR) : $result;
+
+                            return $row->update([$column => $value]);
+                        });
+                    } catch (Throwable $exception) {
+                        $this->warn("Could not migrate {$table} #{$record->id} {$column}: {$exception->getMessage()}");
+                        $failed++;
+                    }
+                }
+            }
+        }
+
+        $verb = $dryRun ? 'eligible' : 'updated';
+        $this->info("Image fields {$verb}: {$updated}. Failed: {$failed}.");
+
+        return $failed ? self::FAILURE : self::SUCCESS;
+    }
+
+    private function migratePath(CloudinaryImages $cloudinary, ?string $path, string $directory, bool $dryRun): ?string
+    {
+        if (! $path || CloudinaryImages::isRemote($path)) {
+            return $path;
+        }
+
+        $disk = Storage::disk('public');
+
+        if (! $disk->exists($path)) {
+            throw new RuntimeException('The source image is missing from the public disk.');
+        }
+
+        if ($dryRun) {
+            return 'cloudinary:' . $path;
+        }
+
+        $stream = $disk->readStream($path);
+
+        if (! is_resource($stream)) {
+            throw new RuntimeException('The source image could not be read.');
+        }
+
+        try {
+            return $cloudinary->upload($stream, $path, $directory . '/legacy-' . hash('sha256', $path));
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+    }
+}

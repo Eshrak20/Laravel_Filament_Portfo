@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\CloudinaryImages;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
 
 class Setting extends Model
 {
@@ -33,7 +33,7 @@ class Setting extends Model
 
         // Check if the request is from API (prefix or expects JSON)
         if (request()->is('api/*') || request()->expectsJson()) {
-            return asset('storage/' . $value);
+            return CloudinaryImages::url($value);
         }
 
         // For Filament or web usage
@@ -48,7 +48,7 @@ class Setting extends Model
 
         // Check if the request is from API (prefix or expects JSON)
         if (request()->is('api/*') || request()->expectsJson()) {
-            return asset('storage/' . $value);
+            return CloudinaryImages::url($value);
         }
 
         // For Filament or web usage
@@ -63,7 +63,7 @@ class Setting extends Model
 
         // Check if the request is from API (prefix or expects JSON)
         if (request()->is('api/*') || request()->expectsJson()) {
-            return asset('storage/' . $value);
+            return CloudinaryImages::url($value);
         }
 
         // For Filament or web usage

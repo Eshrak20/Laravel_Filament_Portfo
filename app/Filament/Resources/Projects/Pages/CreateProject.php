@@ -13,23 +13,4 @@ class CreateProject extends CreateRecord
     {
         return ProjectResource::getUrl('index');
     }
-
-    protected function mutateFormDataBeforeCreate(array $data): array
-    {
-        $this->galleryImages = $data['project_gallery'] ?? [];
-
-        unset($data['project_gallery']);
-
-        return $data;
-    }
-
-    protected function afterCreate(): void
-    {
-        foreach ($this->galleryImages as $image) {
-            $this->record->gallery()->create([
-                'image' => $image,
-            ]);
-        }
-    }
-
 }

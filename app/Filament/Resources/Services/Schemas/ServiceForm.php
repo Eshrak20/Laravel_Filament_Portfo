@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\Services\Schemas;
 
-use Filament\Schemas\Schema;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\Textarea;
+use App\Filament\Forms\Components\CloudinaryImageUpload;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 
 class ServiceForm
 {
@@ -28,9 +28,8 @@ class ServiceForm
                             ->rows(4)
                             ->nullable(),
                     ]),
-                    FileUpload::make('image')
+                    CloudinaryImageUpload::make('image')
                         ->image()
-                        ->disk('public')
                         ->directory('services')
                         ->moveFiles(false) 
                         ->imagePreviewHeight('150')   // ⭐ REQUIRED for preview

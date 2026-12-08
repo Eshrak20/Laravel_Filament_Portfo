@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CloudinaryImages;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -48,7 +49,7 @@ class Blog extends Model
 
         // Check if the request is from API (prefix or expects JSON)
         if (request()->is('api/*') || request()->expectsJson()) {
-            return asset('storage/' . $value);
+            return CloudinaryImages::url($value);
         }
 
         // For Filament or web usage

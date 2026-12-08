@@ -2,17 +2,13 @@
 
 namespace App\Filament\Resources\Settings\Schemas;
 
-use Filament\Forms\Components\FileUpload;
-use Filament\Schemas\Schema;
-
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\RichEditor;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
+use App\Filament\Forms\Components\CloudinaryImageUpload;
+use App\Filament\Forms\Components\CloudinaryRichEditor;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
+use Filament\Forms\Components\Textarea;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 
 class SettingForm
 {
@@ -35,19 +31,16 @@ class SettingForm
             Section::make('Branding')
                 ->schema([
                     Grid::make(3)->schema([
-                        FileUpload::make('logo')
+                        CloudinaryImageUpload::make('logo')
                             ->image()
-                            ->disk('public')
                             ->directory('settings'),
 
-                        FileUpload::make('logo_dark')
+                        CloudinaryImageUpload::make('logo_dark')
                             ->image()
-                            ->disk('public')
                             ->directory('settings'),
 
-                        FileUpload::make('favicon')
+                        CloudinaryImageUpload::make('favicon')
                             ->image()
-                            ->disk('public')
                             ->directory('settings'),
                     ]),
                 ]),
@@ -80,10 +73,12 @@ class SettingForm
             Section::make('SEO Settings')
                 ->collapsed()
                 ->schema([
-                    RichEditor::make('seo_title')
+                    CloudinaryRichEditor::make('seo_title')
+                        ->fileAttachmentsDirectory('settings/editor')
                         ->label('SEO Title'),
 
-                    RichEditor::make('seo_description')
+                    CloudinaryRichEditor::make('seo_description')
+                        ->fileAttachmentsDirectory('settings/editor')
                         ->label('SEO Description'),
                 ]),
         ]);

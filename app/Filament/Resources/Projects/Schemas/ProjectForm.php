@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\Projects\Schemas;
 
+use App\Filament\Forms\Components\CloudinaryImageUpload;
+use App\Filament\Forms\Components\CloudinaryRichEditor;
 use App\Models\Project;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
@@ -48,7 +48,9 @@ class ProjectForm
                         ->rows(3)
                         ->columnSpanFull(),
 
-                    RichEditor::make('description')
+
+                    CloudinaryRichEditor::make('description')
+                        ->fileAttachmentsDirectory('projects/editor')
                         ->columnSpanFull(),
                 ]),
 
@@ -143,27 +145,24 @@ class ProjectForm
             */
             Section::make('Media')
                 ->schema([
-                    FileUpload::make('banner')
+                    CloudinaryImageUpload::make('banner')
                         ->image()
-                        ->disk('public')
                         ->directory('projects/banners')
                         ->maxFiles(1)
                         ->nullable()
                         ->dehydrateStateUsing(fn($state) => is_array($state) ? $state[0] ?? null : $state),
 
-                    FileUpload::make('thumbnail')
+                    CloudinaryImageUpload::make('thumbnail')
                         ->image()
-                        ->disk('public')
                         ->directory('projects/thumbnails')
                         ->maxFiles(1)
                         ->nullable()
                         ->dehydrateStateUsing(fn($state) => is_array($state) ? $state[0] ?? null : $state),
 
-                    FileUpload::make('gallery_images')
+                    CloudinaryImageUpload::make('gallery_images')
                         ->image()
                         ->multiple()
                         ->reorderable()
-                        ->disk('public')
                         ->directory('projects/gallery')
                         ->columnSpanFull(),
 

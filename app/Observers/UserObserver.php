@@ -14,10 +14,6 @@ class UserObserver
             'email' => $user->email,
         ]);
     }
-    public function deleted(User $user): void
-    {
-        $user->staff()?->delete();
-    }
 
     public function updated(User $user): void
     {

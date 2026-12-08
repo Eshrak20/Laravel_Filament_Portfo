@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\Blogs\Schemas;
 
+use App\Filament\Forms\Components\CloudinaryImageUpload;
+use App\Filament\Forms\Components\CloudinaryRichEditor;
 use App\Models\Blog;
 use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\RichEditor;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -61,10 +61,9 @@ class BlogForm
                     ->default('draft')
                     ->required()
                     ->columnSpan(1),
-                FileUpload::make('featured_image')
+                CloudinaryImageUpload::make('featured_image')
                     ->image()
                     ->directory('blogs')
-                    ->disk('public')
                     ->imagePreviewHeight('200')
                     ->nullable(),
                 DateTimePicker::make('published_at')
@@ -83,11 +82,13 @@ class BlogForm
                 Grid::make(2)
                     ->columnSpanFull()
                     ->schema([
-                        RichEditor::make('summary')
+                        CloudinaryRichEditor::make('summary')
+                            ->fileAttachmentsDirectory('blogs/editor')
                             ->label('Summary (English)')
                             ->nullable(),
 
-                        RichEditor::make('summary_bng')
+                        CloudinaryRichEditor::make('summary_bng')
+                            ->fileAttachmentsDirectory('blogs/editor')
                             ->label('Summary (Bangla)')
                             ->nullable(),
                     ]),
@@ -96,12 +97,14 @@ class BlogForm
                 Grid::make(2)
                     ->columnSpanFull()
                     ->schema([
-                        RichEditor::make('content')
+                        CloudinaryRichEditor::make('content')
+                            ->fileAttachmentsDirectory('blogs/editor')
                             ->label('Content (English)')
                             ->columnSpan(1)
                             ->nullable(),
 
-                        RichEditor::make('content_bng')
+                        CloudinaryRichEditor::make('content_bng')
+                            ->fileAttachmentsDirectory('blogs/editor')
                             ->label('Content (Bangla)')
                             ->columnSpan(1)
                             ->nullable(),

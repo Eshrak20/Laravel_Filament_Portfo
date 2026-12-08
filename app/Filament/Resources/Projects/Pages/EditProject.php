@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Projects\Pages;
 use App\Filament\Resources\Projects\ProjectResource;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Illuminate\Database\Eloquent\Model;
 
 class EditProject extends EditRecord
 {
@@ -22,33 +23,25 @@ class EditProject extends EditRecord
         return ProjectResource::getUrl('index');
     }
 
-    protected function mutateFormDataBeforeSave(array $data): array
-    {
-        $this->galleryImages = $data['project_gallery'] ?? [];
-
-        unset($data['project_gallery']);
-
-        return $data;
-    }
-
-    protected function afterSave(): void
-    {
-        $this->record->gallery()->delete();
-
-        foreach ($this->galleryImages as $image) {
-            $this->record->gallery()->create([
-                'image' => $image,
-            ]);
-        }
-    }
-
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        $data['project_gallery'] =
-            $this->record->gallery->pluck('image')->toArray();
+        $data['gallery_images'] = array_values(array_unique([
+            ...($data['gallery_images'] ?? []),
+            ...$this->record->gallery()->pluck('image')->all(),
+        ]));
 
         return $data;
     }
 
+    protected function handleRecordUpdate(Model $record, array $data): Model
+    {
+        return $record->getConnection()->transaction(function () use ($record, $data): Model {
+            parent::handleRecordUpdate($record, $data);
 
+            // Saving this form moves legacy gallery rows into gallery_images.
+            $record->gallery()->eachById(fn (Model $image) => $image->delete());
+
+            return $record;
+        });
+    }
 }

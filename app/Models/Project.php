@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CloudinaryImages;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -53,6 +54,7 @@ class Project extends Model
     ];
 
     protected $casts = [
+
         'sort_order'     => 'integer',
         'is_featured'    => 'boolean',
         'gallery_images' => 'array',
@@ -70,6 +72,13 @@ class Project extends Model
         });
     }
 
+    public function getThumbnailAttribute($value)
+    {
+        return request()->is('api/*') || request()->expectsJson()
+            ? CloudinaryImages::url($value)
+            : $value;
+    }
+
     public function getImageAttribute($value)
     {
         if (!$value) {
@@ -77,7 +86,7 @@ class Project extends Model
         }
 
         if (request()->is('api/*') || request()->expectsJson()) {
-            return asset('storage/' . $value);
+            return CloudinaryImages::url($value);
         }
 
         return $value;
@@ -90,7 +99,7 @@ class Project extends Model
         }
 
         if (request()->is('api/*') || request()->expectsJson()) {
-            return asset('storage/' . $value);
+            return CloudinaryImages::url($value);
         }
 
         return $value;

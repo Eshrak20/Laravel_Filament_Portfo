@@ -2,12 +2,11 @@
 
 namespace App\Filament\Resources\Abouts\Schemas;
 
-use Filament\Schemas\Schema;
-use Filament\Schemas\Components\Section;
+use App\Filament\Forms\Components\CloudinaryImageUpload;
+use App\Filament\Forms\Components\CloudinaryRichEditor;
 use Filament\Schemas\Components\Grid;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\FileUpload;
-use Filament\Forms\Components\RichEditor;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
 
 class AboutForm
 {
@@ -20,15 +19,18 @@ class AboutForm
                     ->schema([
                         Grid::make(2)->schema([
 
-                            RichEditor::make('who_we_are')
+                            CloudinaryRichEditor::make('who_we_are')
+                                ->fileAttachmentsDirectory('abouts/editor')
                                 ->label('Who We Are')
                                 ->columnSpanFull(),
 
-                            RichEditor::make('mission')
+                            CloudinaryRichEditor::make('mission')
+                                ->fileAttachmentsDirectory('abouts/editor')
                                 ->label('Our Mission')
                                 ->columnSpanFull(),
 
-                            RichEditor::make('vission')
+                            CloudinaryRichEditor::make('vission')
+                                ->fileAttachmentsDirectory('abouts/editor')
                                 ->label('Our Vision')
                                 ->columnSpanFull(),
                         ]),
@@ -36,11 +38,10 @@ class AboutForm
 
                 Section::make('Banner')
                     ->schema([
-                        FileUpload::make('banner')
+                        CloudinaryImageUpload::make('banner')
                             ->label('Banner Image')
                             ->image()
                             ->required()
-                            ->disk('public')
                             ->directory('about')
                             ->columnSpanFull(),
                     ]),

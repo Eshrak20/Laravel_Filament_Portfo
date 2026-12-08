@@ -60,3 +60,44 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 # ilabs360-backend-laravel-filament
 # ilabs360server
 # Laravel_Filament_Portfo
+
+## Image uploads
+
+Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in `.env`. Run
+`php artisan config:clear` after changing them. The application stores the HTTPS URL returned
+by Cloudinary, so the existing `CLOUDINARY_SECURE_URL` setting is optional.
+
+Filament uploads image fields and rich-text attachments directly from the Laravel server to
+Cloudinary when saving. Existing public-disk image fields still work and can be copied to
+Cloudinary with these commands:
+
+```sh
+php artisan images:migrate-to-cloudinary --dry-run
+php artisan images:migrate-to-cloudinary
+```
+
+Run the migration where the portfolio database and its original public-disk files are
+available. It updates each image field after upload and keeps the original files. Existing
+image links embedded in rich text continue to use their stored URLs.
+
+Deleting a record cleans up Cloudinary images it no longer references. Saving an edit
+cleans up removed images after the save succeeds, including when an upload replaces an
+existing image. Images shared with another record remain available. Failed cleanup
+requests are sent to the configured queue for retry. Run `php artisan queue:work` to
+process those retries with the database queue.
+
+## Customer feedback API
+
+Run `php artisan migrate` to add feedback photos and publication status to testimonials.
+
+- `POST /api/testimonials` accepts multipart form data. Send `name`, `star` (1–5), and
+  `description` (up to 5,000 characters). Optionally append up to six `images[]` files.
+  Each photo can be up to 1 MiB and must be JPEG, PNG, WebP, or GIF.
+- Send `Accept: application/json` and let the browser set the multipart boundary.
+  A successful submission returns HTTP 201 with the testimonial ID and `status: pending`.
+- `GET /api/testimonials` returns published testimonials, with photo URLs in `images`.
+  Render the customer name and feedback as text. Use `sort=newest` (default), `sort=oldest`,
+  `sort=highest_rated`, or `sort=lowest_rated`. Use `star=5` to filter by rating.
+  Adding `page` or `per_page` enables pagination and includes `meta` in the response.
+- In Filament, open **Testimonials**, filter by **Pending**, and switch on **Published**
+  after reviewing the feedback and photos.

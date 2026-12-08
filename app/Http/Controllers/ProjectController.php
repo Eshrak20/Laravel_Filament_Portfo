@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Support\CloudinaryImages;
 use Illuminate\Http\Request;
 
 class ProjectController extends Controller
@@ -167,7 +168,7 @@ class ProjectController extends Controller
             'gallery_images' => collect(
                 $project->gallery_images ?? []
             )
-                ->map(fn($image) => $this->storageUrl($image))
+                ->map(CloudinaryImages::url(...))
                 ->values(),
 
             'project_video' => $project->project_video,
@@ -183,10 +184,5 @@ class ProjectController extends Controller
             'created_at' => $project->created_at,
             'updated_at' => $project->updated_at,
         ];
-    }
-
-    private function storageUrl($path)
-    {
-        return $path ? asset('storage/' . $path) : null;
     }
 }
