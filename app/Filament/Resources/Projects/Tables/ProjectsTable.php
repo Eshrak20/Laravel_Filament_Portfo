@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Projects\Tables;
 
+use App\Filament\Filters\DateRangeFilter;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -12,6 +13,7 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 
 class ProjectsTable
@@ -65,6 +67,14 @@ class ProjectsTable
                     ])
                     ->sortable(),
 
+                IconColumn::make('is_published')
+                    ->label('Published')
+                    ->boolean()
+                    ->trueIcon('heroicon-o-check-circle')
+                    ->falseIcon('heroicon-o-pencil-square')
+                    ->tooltip(fn (bool $state): string => $state ? 'Published' : 'Draft')
+                    ->sortable(),
+
                 TextColumn::make('client_name')
                     ->placeholder('—')
                     ->toggleable(),
@@ -82,6 +92,15 @@ class ProjectsTable
                     ->label('Created'),
             ])
             ->filters([
+                DateRangeFilter::make('start_date', 'Start date'),
+                DateRangeFilter::make('handover_date', 'Handover date'),
+                DateRangeFilter::make('created_at', 'Created date'),
+                DateRangeFilter::make('updated_at', 'Updated date'),
+
+                TernaryFilter::make('is_published')
+                    ->label('Publication')
+                    ->trueLabel('Published')
+                    ->falseLabel('Draft'),
 
                 SelectFilter::make('project_type')
                     ->options([

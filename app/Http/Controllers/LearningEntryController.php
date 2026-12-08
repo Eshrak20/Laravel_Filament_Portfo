@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\LearningEntry;
+use App\Support\ApiListFilters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -17,7 +18,12 @@ class LearningEntryController extends Controller
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
 
-        $entries = LearningEntry::query()
+        $entries = ApiListFilters::apply(
+            LearningEntry::query(),
+            $request,
+            ['created_at', 'updated_at'],
+            ['title', 'slug', 'provider', 'short_description', 'description'],
+        )
             ->when(isset($filters['type']), fn ($query) => $query->where('type', $filters['type']))
             ->when(isset($filters['is_featured']), fn ($query) => $query->where('is_featured', $request->boolean('is_featured')))
             ->orderByDesc('is_featured')

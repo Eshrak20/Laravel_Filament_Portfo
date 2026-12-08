@@ -19,6 +19,8 @@ class SocialLinkResource extends Resource
 {
     protected static ?string $model = SocialLink::class;
 
+    protected static ?string $recordTitleAttribute = 'platform';
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-paper-clip';
     protected static string|UnitEnum|null $navigationGroup = 'Pages';
 

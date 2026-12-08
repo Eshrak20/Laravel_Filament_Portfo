@@ -20,7 +20,7 @@ class GalleryImageResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-photo';
 
-    protected static ?string $recordTitleAttribute = 'php artisan make:filament-resource GalleryVideo';
+    protected static ?string $recordTitleAttribute = 'title';
 
     public static function form(Schema $schema): Schema
     {

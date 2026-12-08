@@ -19,6 +19,8 @@ class TestimonialResource extends Resource
 {
     protected static ?string $model = Testimonial::class;
 
+    protected static ?string $recordTitleAttribute = 'name';
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-star';
     protected static string|UnitEnum|null $navigationGroup = 'Pages';
 

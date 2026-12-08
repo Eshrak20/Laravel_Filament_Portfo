@@ -17,6 +17,8 @@ class GalleryVideoResource extends Resource
 {
     protected static ?string $model = GalleryVideo::class;
 
+    protected static ?string $recordTitleAttribute = 'title';
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-video-camera';
 
     public static function form(Schema $schema): Schema

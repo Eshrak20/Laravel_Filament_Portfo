@@ -99,6 +99,11 @@ class ProjectForm
                                 'completed' => 'Completed',
                                 'paused' => 'Paused',
                             ]),
+                        Toggle::make('is_published')
+                            ->label('Published')
+                            ->helperText('Leave off to save as a draft.')
+                            ->default(false)
+                            ->inline(false),
                     ]),
                 ]),
 

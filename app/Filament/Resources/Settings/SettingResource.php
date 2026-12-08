@@ -19,6 +19,8 @@ class SettingResource extends Resource
 {
     protected static ?string $model = Setting::class;
 
+    protected static ?string $recordTitleAttribute = 'site_name';
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-wrench-screwdriver';
     protected static string|UnitEnum|null $navigationGroup = 'Settings';
 

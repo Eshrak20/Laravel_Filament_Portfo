@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Blog;
+use App\Support\ApiListFilters;
 use Illuminate\Http\Request;
 
 class BlogController extends Controller
@@ -14,7 +15,12 @@ class BlogController extends Controller
         $categoryId = $request->input('category_id');
         $sort = $request->input('sort', 'latest');
 
-        $blogs = Blog::query()
+        $blogs = ApiListFilters::apply(
+            Blog::query(),
+            $request,
+            ['published_at', 'created_at', 'updated_at'],
+            ['title', 'title_bng', 'slug', 'summary', 'summary_bng', 'content', 'content_bng'],
+        )
                 // Status filter
                 ->when($status, function ($query) use ($status) {
                     $query->where('status', $status);

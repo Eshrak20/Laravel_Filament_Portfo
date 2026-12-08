@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\CoursesAndCertifications;
 
+use App\Filament\Filters\DateRangeFilter;
 use App\Filament\Forms\Components\CloudinaryImageUpload;
 use App\Filament\Forms\Components\CloudinaryRichEditor;
 use App\Filament\Resources\CoursesAndCertifications\Pages\CreateLearningEntry;
@@ -31,6 +32,8 @@ use Illuminate\Validation\ValidationException;
 class LearningEntryResource extends Resource
 {
     protected static ?string $model = LearningEntry::class;
+
+    protected static ?string $recordTitleAttribute = 'title';
 
     protected static ?string $slug = 'courses-and-certifications';
 
@@ -135,6 +138,8 @@ class LearningEntryResource extends Resource
                 TextColumn::make('sort_order')->sortable(),
             ])
             ->filters([
+                DateRangeFilter::make('created_at', 'Created date'),
+                DateRangeFilter::make('updated_at', 'Updated date'),
                 SelectFilter::make('type')->options(LearningEntry::TYPES),
             ])
             ->recordActions([EditAction::make(), DeleteAction::make()])

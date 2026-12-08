@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Blogs\Tables;
 
+use App\Filament\Filters\DateRangeFilter;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -60,6 +61,9 @@ class BlogsTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                DateRangeFilter::make('published_at', 'Published date'),
+                DateRangeFilter::make('created_at', 'Created date'),
+                DateRangeFilter::make('updated_at', 'Updated date'),
                 SelectFilter::make('status')
                     ->options([
                         'draft' => 'Draft',

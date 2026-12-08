@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Support\ApiListFilters;
 use App\Support\CloudinaryImages;
 use Illuminate\Http\Request;
 
@@ -15,7 +16,12 @@ class ProjectController extends Controller
             100
         );
 
-        $query = Project::query()
+        $query = ApiListFilters::apply(
+            Project::query()->where('is_published', true),
+            $request,
+            ['start_date', 'handover_date', 'created_at', 'updated_at'],
+            ['project_name', 'slug', 'short_description', 'description'],
+        )
             ->when($request->filled('project_type'), function ($query) use ($request) {
                 $query->where('project_type', $request->project_type);
             })
@@ -92,6 +98,7 @@ class ProjectController extends Controller
     public function getProjectById(Request $request, string $slug)
     {
         $project = Project::query()
+            ->where('is_published', true)
             ->where('slug', $slug)
 
             // Status

@@ -18,6 +18,7 @@ class Project extends Model
         'project_category',
         'sort_order',
         'is_featured',
+        'is_published',
         'status',
 
         // Descriptions
@@ -53,10 +54,15 @@ class Project extends Model
         'seo_description',
     ];
 
+    protected $attributes = [
+        'is_published' => false,
+    ];
+
     protected $casts = [
 
         'sort_order'     => 'integer',
         'is_featured'    => 'boolean',
+        'is_published'   => 'boolean',
         'gallery_images' => 'array',
         'start_date'     => 'date',
         'handover_date'  => 'date',
