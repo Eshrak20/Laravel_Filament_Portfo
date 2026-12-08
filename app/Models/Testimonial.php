@@ -21,8 +21,11 @@ class Testimonial extends Model
         'star',
         'image',
         'images',
+        'image_folder_key',
         'is_published',
     ];
+
+    protected $hidden = ['image_folder_key'];
 
     protected $casts = [
         'star' => 'integer',
@@ -35,6 +38,11 @@ class Testimonial extends Model
         'is_published' => true,
     ];
 
+
+    public function imageDirectory(): string
+    {
+        return 'testimonials/testimonial-' . ($this->image_folder_key ?? $this->getKey());
+    }
 
     public function getImagesAttribute($value): array
     {

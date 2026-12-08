@@ -8,6 +8,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
+use Filament\Resources\Pages\Page;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -16,6 +17,9 @@ class TestimonialForm
 {
     public static function configure(Schema $schema): Schema
     {
+        $imageDirectory = fn (Page $livewire, ?Testimonial $record): string => ($record
+            ?? new Testimonial(['image_folder_key' => $livewire->imageFolderKey]))->imageDirectory();
+
         return $schema->components([
 
             Section::make('Testimonial Details')
@@ -54,7 +58,7 @@ class TestimonialForm
                         CloudinaryImageUpload::make('company_image')
                             ->label('Company Picture')
                             ->image()
-                            ->directory('testimonials/company'),
+                            ->directory(fn (Page $livewire, ?Testimonial $record): string => $imageDirectory($livewire, $record) . '/company'),
                     ]),
 
 
@@ -73,12 +77,12 @@ class TestimonialForm
                         ->reorderable()
                         ->maxFiles(Testimonial::MAX_IMAGES)
                         ->maxSize(Testimonial::MAX_IMAGE_KILOBYTES)
-                        ->directory('testimonials/feedback')
+                        ->directory(fn (Page $livewire, ?Testimonial $record): string => $imageDirectory($livewire, $record) . '/review-images')
                         ->columnSpanFull(),
 
                     CloudinaryImageUpload::make('image')
                         ->image()
-                        ->directory('testimonials')
+                        ->directory(fn (Page $livewire, ?Testimonial $record): string => $imageDirectory($livewire, $record) . '/profile')
                         ->columnSpanFull(),
                 ]),
         ]);

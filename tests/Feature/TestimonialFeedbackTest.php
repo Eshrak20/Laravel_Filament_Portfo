@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Testimonials\Pages\CreateTestimonial;
+use App\Filament\Resources\Testimonials\Schemas\TestimonialForm;
 use App\Models\Testimonial;
+use Filament\Schemas\Schema;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -19,11 +22,13 @@ class TestimonialFeedbackTest extends TestCase
             '2026_01_29_144344_add_company_fields_to_testimonials_table.php',
             '2026_01_29_145105_add_company_image_to_testimonials_table.php',
             '2026_12_07_000000_add_customer_feedback_to_testimonials_table.php',
+            '2026_12_08_000004_add_image_folder_key_to_testimonials_table.php',
         ] as $migration) {
             (require database_path('migrations/' . $migration))->up();
         }
 
         config([
+            'cloudinary.folder_mode' => 'dynamic',
             'cloudinary.cloud_name' => 'test-account',
             'cloudinary.api_key' => 'test-key',
             'cloudinary.api_secret' => 'test-secret',
@@ -35,8 +40,13 @@ class TestimonialFeedbackTest extends TestCase
     public function test_customer_uploads_six_photos_and_feedback_stays_pending_until_published(): void
     {
         $images = array_map(fn (int $index) => UploadedFile::fake()->image("photo-{$index}.png"), range(1, 6));
-        $photo = 'https://res.cloudinary.com/test-account/image/upload/v1/testimonials/feedback/photo.png';
-        Http::fake(['https://api.cloudinary.com/*/image/upload' => Http::response(['secure_url' => $photo])]);
+        Http::fake(['https://api.cloudinary.com/*/image/upload' => function (Request $request) {
+            $parameters = array_column($request->data(), 'contents', 'name');
+
+            return Http::response([
+                'secure_url' => "https://res.cloudinary.com/test-account/image/upload/v1/{$parameters['public_id']}.png",
+            ]);
+        }]);
 
         $response = $this->post('/api/testimonials', [
             'name' => 'Customer',
@@ -52,11 +62,41 @@ class TestimonialFeedbackTest extends TestCase
 
         $testimonial = Testimonial::findOrFail($response->json('data.id'));
         $this->assertCount(6, $testimonial->images);
+        $directory = $testimonial->imageDirectory() . '/review-images';
+        $this->assertNotNull($testimonial->image_folder_key);
+        foreach (Http::recorded() as [$request]) {
+            $parameters = array_column($request->data(), 'contents', 'name');
+            $this->assertSame($directory, $parameters['asset_folder']);
+            $this->assertStringStartsWith($directory . '/', $parameters['public_id']);
+        }
         $testimonial->update(['is_published' => true]);
 
         $this->getJson('/api/testimonials')->assertOk()
             ->assertJsonPath('data.0.star', 4)
-            ->assertJsonPath('data.0.images.0', $photo);
+            ->assertJsonPath('data.0.images.0', $testimonial->images[0]);
+    }
+
+    public function test_filament_uses_profile_company_and_review_subfolders(): void
+    {
+        $page = new CreateTestimonial;
+        $page->imageFolderKey = '01k5gqj4yjgkk5vg7fb8fpytnh';
+        $schema = TestimonialForm::configure(Schema::make($page)->model(Testimonial::class));
+
+        $newDirectory = 'testimonials/testimonial-' . $page->imageFolderKey;
+        $saved = Testimonial::create(['name' => 'New', 'star' => 5, 'image_folder_key' => $page->imageFolderKey]);
+        $legacy = Testimonial::create(['name' => 'Existing', 'star' => 5]);
+
+        foreach (['image' => 'profile', 'company_image' => 'company', 'images' => 'review-images'] as $field => $folder) {
+            $schema->model(Testimonial::class);
+            $component = $schema->getComponentByStatePath($field);
+            $this->assertSame("$newDirectory/$folder", $component->getDirectory());
+
+            $schema->model($saved);
+            $this->assertSame("$newDirectory/$folder", $component->getDirectory());
+
+            $schema->model($legacy);
+            $this->assertSame("testimonials/testimonial-{$legacy->id}/$folder", $component->getDirectory());
+        }
     }
 
     public function test_submission_rejects_invalid_ratings_file_types_and_more_than_six_photos(): void

@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Blog;
 use App\Models\LearningEntry;
 use App\Models\Project;
+use App\Models\Testimonial;
 use App\Support\CloudinaryImages;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,7 @@ class MigrateImagesToCloudinary extends Command
             'home_buildings' => ['image' => 'home-buildings'],
             'services' => ['image' => 'services'],
             'staff' => ['image' => 'staff'],
-            'testimonials' => ['image' => 'testimonials', 'company_image' => 'testimonials/company'],
+            'testimonials' => ['image' => 'profile', 'company_image' => 'company', 'images' => 'review-images'],
             'settings' => ['logo' => 'settings', 'logo_dark' => 'settings', 'favicon' => 'settings'],
         ];
 
@@ -72,13 +73,14 @@ class MigrateImagesToCloudinary extends Command
                     }
 
                     try {
-                        $paths = $column === 'gallery_images'
+                        $paths = in_array($column, ['gallery_images', 'images'], true)
                             ? json_decode($original, true, 512, JSON_THROW_ON_ERROR)
                             : $original;
                         $directory = match ($table) {
                             'blogs' => (new Blog)->newFromBuilder((array) $record)->imageDirectory(),
                             'projects' => (new Project)->newFromBuilder((array) $record)->imageDirectory() . '/' . $directory,
                             'learning_entries' => (new LearningEntry)->newFromBuilder((array) $record)->imageDirectory() . '/' . $directory,
+                            'testimonials' => (new Testimonial)->newFromBuilder((array) $record)->imageDirectory() . '/' . $directory,
                             'project_galleries' => Project::findOrFail($record->project_id)->imageDirectory() . '/' . $directory,
                             default => $directory,
                         };

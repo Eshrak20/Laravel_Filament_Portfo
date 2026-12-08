@@ -22,11 +22,12 @@ class SubmitTestimonial
     {
         $publicIds = [];
         $images = [];
-        $testimonial = new Testimonial();
+        $testimonial = new Testimonial(['image_folder_key' => (string) Str::ulid()]);
+        $directory = $testimonial->imageDirectory() . '/review-images';
 
         try {
             foreach ($files as $file) {
-                $publicId = 'testimonials/feedback/' . Str::ulid();
+                $publicId = $directory . '/' . Str::ulid();
                 $publicIds[] = $publicId;
                 $images[] = $this->upload($file, $publicId);
             }
