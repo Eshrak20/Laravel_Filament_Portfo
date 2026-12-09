@@ -3,6 +3,18 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="manifest" href="{{ route('seo.manifest') }}">
+        <link rel="alternate" type="application/rss+xml" title="{{ config('app.name') }} RSS Feed" href="{{ route('seo.feed') }}">
+
+        @if (config('services.google_analytics.id'))
+            <script async src="https://www.googletagmanager.com/gtag/js?id={{ urlencode(config('services.google_analytics.id')) }}"></script>
+            <script>
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', @json(config('services.google_analytics.id')));
+            </script>
+        @endif
 
         <title>{{ config('app.name', 'Laravel') }}</title>
 
@@ -274,4 +286,9 @@
             <div class="h-14.5 hidden lg:block"></div>
         @endif
     </body>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('{{ route('seo.serviceworker') }}'));
+        }
+    </script>
 </html>
