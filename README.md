@@ -110,3 +110,31 @@ Run `php artisan migrate` to add feedback photos and publication status to testi
   Adding `page` or `per_page` enables pagination and includes `meta` in the response.
 - In Filament, open **Testimonials**, filter by **Pending**, and switch on **Published**
   after reviewing the feedback and photos.
+
+## Visitor chat: setup and React contract
+
+1. Set `QUEUE_CONNECTION=database` (keep the jobs table on the same DB connection as chat so messages and notification jobs commit together). Keep a stable server-side `APP_KEY` for encrypted settings. Set `PORTFOLIO_URL=https://portfolio.example` for absolute links; the frontend paths assumed are /projects/{slug}, /blogs/{slug} and /about. Allow the React origin in the application's CORS configuration.
+2. Run `php artisan migrate` and supervise `php artisan queue:work database` in production. Restart workers after deploying. Failed notifications retry with backoff up to eight attempts; inspect `php artisan queue:failed` and use `php artisan queue:retry <job-uuid>` after correcting a persistent failure.
+3. Create a bot with Telegram's @BotFather (/newbot). Open the bot's private chat and send /start. Before registering a webhook, use the Bot API getUpdates method privately to find your message's from.id and chat.id. In Filament → Telegram Settings (admin only), save the bot token, both IDs, and a random webhook secret (e.g. output of `openssl rand -hex 32`). Neither secret belongs in React or public portfolio settings.
+4. Register the publicly reachable HTTPS Laravel endpoint from a trusted terminal with the same values (placeholders below). Repeat when rotating the bot or secret. Check getWebhookInfo for delivery errors.
+
+~~~sh
+curl -X POST 'https://api.telegram.org/bot<BOT_TOKEN>/setWebhook' \
+  --data-urlencode 'url=https://api.example/api/chat/telegram' \
+  --data-urlencode 'secret_token=<WEBHOOK_SECRET>' \
+  --data-urlencode 'allowed_updates=["message"]'
+~~~
+
+### React requests
+
+Send `Accept: application/json` on every request and `Content-Type: application/json` for POST. Opening the widget makes no request. Render message text as text, not HTML.
+
+| Action | Request | Example JSON response |
+|---|---|---|
+| First submit | POST /api/chat/conversations with `{"text":"Tell me about Atlas"}` | 201 `{"success":true,"data":{"conversation_id":"<uuid>","token":"<64-hex-secret>","message_id":1}}` |
+| Follow-up | POST /api/chat/conversations/<uuid>/messages with `Authorization: Bearer <64-hex-secret>` and `{"text":"Is there a demo?"}` | 201 `{"success":true,"data":{"conversation_id":"<uuid>","message_id":3}}` |
+| Poll | GET /api/chat/conversations/<uuid>/messages?after=1 with the same Authorization header | 200 `{"success":true,"data":[{"id":2,"sender":"assistant","text":"Atlas: A project tracker — https://portfolio.example/projects/atlas"},{"id":3,"sender":"visitor","text":"Is there a demo?"},{"id":4,"sender":"owner","text":"Yes, see the project page."}],"next_cursor":4}` |
+
+Keep the token private; never put it in a URL. Begin polling at 0 for full history. Advance only to the returned next_cursor, not the last sent message ID. Results are ascending, at most 100; an empty page preserves the cursor. Store/deduplicate by message id. POST is not idempotent. Blank or over-2000-character messages and invalid cursors return 422; missing/wrong credentials or unknown conversations return 404. Respect 429 Retry-After (per-IP limits per minute: 10 starts, 20 follow-ups, 120 polls).
+
+To verify with the real bot, start two website conversations, then use Telegram **Reply** on the older notification. Only that visitor should see the owner text. New messages from that visitor still notify you but get no automatic answer until you reply /resume to one of their notifications. Unthreaded messages are ignored.

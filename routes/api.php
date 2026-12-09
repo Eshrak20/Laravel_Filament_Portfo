@@ -56,3 +56,10 @@ Route::middleware('auth:sanctum')->prefix('admin')->group(function (): void {
     Route::apiResource('technology-categories', TechnologyCategoryController::class);
     Route::apiResource('technologies', TechnologyController::class);
 });
+
+Route::controller(\App\Http\Controllers\VisitorChatController::class)->prefix('chat')->group(function () {
+    Route::post('/conversations','send')->middleware('throttle:10,1,chat-start');
+    Route::post('/conversations/{id}/messages','send')->whereUuid('id')->middleware('throttle:20,1,chat-send');
+    Route::get('/conversations/{id}/messages','poll')->whereUuid('id')->middleware('throttle:120,1,chat-read');
+    Route::post('/telegram','webhook');
+});
