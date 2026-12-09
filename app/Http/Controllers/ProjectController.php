@@ -20,7 +20,7 @@ class ProjectController extends Controller
             Project::query()->where('is_published', true),
             $request,
             ['start_date', 'handover_date', 'created_at', 'updated_at'],
-            ['project_name', 'slug', 'short_description', 'description'],
+            ['project_name', 'slug'],
         )
             ->when($request->filled('project_type'), function ($query) use ($request) {
                 $query->where('project_type', $request->project_type);

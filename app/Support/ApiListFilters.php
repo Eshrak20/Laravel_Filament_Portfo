@@ -29,7 +29,20 @@ class ApiListFilters
         $search = trim($filters['search'] ?? '');
 
         if ($search !== '') {
-            $query->whereAny($searchFields, 'like', '%'.$search.'%');
+            $query->where(function (Builder $query) use ($searchFields, $search): void {
+                foreach ($searchFields as $searchField) {
+                    $query->orWhere($searchField, 'like', '%'.$search.'%');
+                }
+            });
+
+            $titleField = $searchFields[0] ?? null;
+
+            if ($titleField !== null) {
+                $query->orderByRaw(
+                    "case when {$titleField} like ? then 0 else 1 end",
+                    ['%'.$search.'%'],
+                );
+            }
         }
 
         return $query;

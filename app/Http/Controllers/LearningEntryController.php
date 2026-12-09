@@ -22,7 +22,7 @@ class LearningEntryController extends Controller
             LearningEntry::query(),
             $request,
             ['created_at', 'updated_at'],
-            ['title', 'slug', 'provider', 'short_description', 'description'],
+            ['title', 'slug'],
         )
             ->when(isset($filters['type']), fn ($query) => $query->where('type', $filters['type']))
             ->when(isset($filters['is_featured']), fn ($query) => $query->where('is_featured', $request->boolean('is_featured')))

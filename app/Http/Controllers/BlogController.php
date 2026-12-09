@@ -19,7 +19,7 @@ class BlogController extends Controller
             Blog::query(),
             $request,
             ['published_at', 'created_at', 'updated_at'],
-            ['title', 'title_bng', 'slug', 'summary', 'summary_bng', 'content', 'content_bng'],
+            ['title', 'slug'],
         )
                 // Status filter
                 ->when($status, function ($query) use ($status) {
