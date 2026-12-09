@@ -56,9 +56,8 @@ class MigrateImagesToCloudinary extends Command
             $columns = array_intersect_key($columns, array_flip($tableColumns));
             $query = DB::table($table)->select('id', ...array_keys($columns));
 
-            if (in_array('image_folder_key', $tableColumns, true)) {
-                $query->addSelect('image_folder_key');
-            }
+            $labelColumns = array_intersect(['project_name', 'title', 'title_bng', 'name', 'site_name', 'section_key'], $tableColumns);
+            $query->addSelect(...array_intersect(['image_folder_key', ...$labelColumns], $tableColumns));
 
             if ($table === 'project_galleries') {
                 $query->addSelect('project_id');
@@ -85,7 +84,15 @@ class MigrateImagesToCloudinary extends Command
                             default => $directory,
                         };
 
-                        $convert = fn (?string $path) => $this->migratePath($cloudinary, $path, $directory, $dryRun);
+                        $description = '';
+                        foreach ($labelColumns as $labelColumn) {
+                            if (filled($record->{$labelColumn})) {
+                                $description = $record->{$labelColumn};
+                                break;
+                            }
+                        }
+
+                        $convert = fn (?string $path) => $this->migratePath($cloudinary, $path, $directory, $description, $column, $dryRun);
                         $result = is_array($paths) ? array_map($convert, $paths) : $convert($paths);
 
                         if ($result === $paths) {
@@ -124,7 +131,7 @@ class MigrateImagesToCloudinary extends Command
         return $failed ? self::FAILURE : self::SUCCESS;
     }
 
-    private function migratePath(CloudinaryImages $cloudinary, ?string $path, string $directory, bool $dryRun): ?string
+    private function migratePath(CloudinaryImages $cloudinary, ?string $path, string $directory, string $description, string $purpose, bool $dryRun): ?string
     {
         if (! $path || CloudinaryImages::isRemote($path)) {
             return $path;
@@ -147,7 +154,14 @@ class MigrateImagesToCloudinary extends Command
         }
 
         try {
-            return $cloudinary->upload($stream, $path, $directory . '/legacy-' . hash('sha256', $path));
+            $publicId = $cloudinary->imagePublicId(
+                $directory,
+                $description ?: pathinfo($path, PATHINFO_FILENAME),
+                $purpose,
+                $path,
+            );
+
+            return $cloudinary->upload($stream, $path, $publicId);
         } finally {
             if (is_resource($stream)) {
                 fclose($stream);

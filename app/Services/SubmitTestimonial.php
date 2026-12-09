@@ -27,7 +27,7 @@ class SubmitTestimonial
 
         try {
             foreach ($files as $file) {
-                $publicId = $directory . '/' . Str::ulid();
+                $publicId = $this->cloudinary->imagePublicId($directory, 'testimonial', 'review-photo', (string) Str::ulid());
                 $publicIds[] = $publicId;
                 $images[] = $this->upload($file, $publicId);
             }

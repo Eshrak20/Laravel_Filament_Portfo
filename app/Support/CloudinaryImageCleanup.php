@@ -2,22 +2,26 @@
 
 namespace App\Support;
 
+use App\Jobs\DeleteEmptyCloudinaryFolder;
 use App\Jobs\DeleteUnusedCloudinaryImage;
 use Throwable;
 
 class CloudinaryImageCleanup
 {
-    public function __construct(
-        private CloudinaryImageReferences $references,
-        private CloudinaryImages $cloudinary,
-    ) {}
-
     public function deleteUnused(string $publicId, string $connection): void
     {
-        $job = new DeleteUnusedCloudinaryImage($publicId, $connection);
+        $this->run(new DeleteUnusedCloudinaryImage($publicId, $connection));
+    }
 
+    public function deleteEmptyFolder(string $folder): void
+    {
+        $this->run(new DeleteEmptyCloudinaryFolder($folder));
+    }
+
+    private function run(DeleteUnusedCloudinaryImage|DeleteEmptyCloudinaryFolder $job): void
+    {
         try {
-            $job->handle($this->references, $this->cloudinary);
+            app()->call([$job, 'handle']);
         } catch (Throwable $exception) {
             report($exception);
 

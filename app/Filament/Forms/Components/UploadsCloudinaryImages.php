@@ -19,10 +19,18 @@ trait UploadsCloudinaryImages
             }
 
             try {
-                return app(CloudinaryImages::class)->upload(
+                $cloudinary = app(CloudinaryImages::class);
+                $filename = $file->getClientOriginalName();
+
+                return $cloudinary->upload(
                     $stream,
-                    $file->getClientOriginalName(),
-                    $directory . '/' . hash('sha256', $file->getFilename()),
+                    $filename,
+                    $cloudinary->imagePublicId(
+                        $directory,
+                        $this->imageDescription($filename),
+                        $this->getName(),
+                        $file->getFilename(),
+                    ),
                 );
             } finally {
                 if (is_resource($stream)) {
@@ -32,5 +40,19 @@ trait UploadsCloudinaryImages
         } catch (RuntimeException $exception) {
             throw ValidationException::withMessages([$this->getStatePath() => $exception->getMessage()]);
         }
+    }
+
+    private function imageDescription(string $filename): string
+    {
+        foreach (['project_name', 'title', 'title_bng', 'name', 'site_name', 'section_key'] as $field) {
+            $value = data_get($this->getLivewire(), $this->resolveRelativeStatePath($field))
+                ?? data_get($this->getRecord(), $field);
+
+            if (is_string($value) && filled($value)) {
+                return $value;
+            }
+        }
+
+        return pathinfo($filename, PATHINFO_FILENAME);
     }
 }

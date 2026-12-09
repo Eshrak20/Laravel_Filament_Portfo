@@ -2,8 +2,11 @@
 
 namespace App\Observers;
 
+use App\Models\Blog;
+use App\Models\LearningEntry;
 use App\Models\Project;
 use App\Models\Staff;
+use App\Models\Testimonial;
 use App\Support\CloudinaryImageCleanup;
 use App\Support\CloudinaryImageReferences;
 use Illuminate\Database\Eloquent\Model;
@@ -40,39 +43,54 @@ class CloudinaryImageObserver
         }
 
         $images = [];
+        $folders = [];
 
         foreach ($related->cursor() as $child) {
             array_push($images, ...$this->references->forRecord($child, $child->getAttributes()));
+
+            if ($child instanceof Blog) {
+                $folders[] = $child->imageDirectory();
+            }
         }
 
         self::$beforeDelete ??= new WeakMap();
-        self::$beforeDelete[$record] = $images;
+        self::$beforeDelete[$record] = ['images' => $images, 'folders' => $folders];
     }
 
     public function deleted(Model $record): void
     {
         $images = [
             ...$this->references->forRecord($record, $record->getRawOriginal()),
-            ...(self::$beforeDelete[$record] ?? []),
+            ...(self::$beforeDelete[$record]['images'] ?? []),
         ];
+
+        $folders = self::$beforeDelete[$record]['folders'] ?? [];
+
+        if ($record instanceof Blog || $record instanceof Project || $record instanceof LearningEntry || $record instanceof Testimonial) {
+            $folders[] = $record->imageDirectory();
+        }
 
         if (isset(self::$beforeDelete[$record])) {
             unset(self::$beforeDelete[$record]);
         }
 
-        $this->cleanupAfterCommit($record, $images);
+        $this->cleanupAfterCommit($record, $images, $folders);
     }
 
-    private function cleanupAfterCommit(Model $record, array $images): void
+    private function cleanupAfterCommit(Model $record, array $images, array $folders = []): void
     {
-        if (! $images) {
+        if (! $images && ! $folders) {
             return;
         }
 
         $connection = $record->getConnection();
-        $connection->afterCommit(function () use ($connection, $images): void {
+        $connection->afterCommit(function () use ($connection, $images, $folders): void {
             foreach (array_unique($images) as $publicId) {
                 $this->cleanup->deleteUnused($publicId, $connection->getName());
+            }
+
+            foreach (array_unique($folders) as $folder) {
+                $this->cleanup->deleteEmptyFolder($folder);
             }
         });
     }

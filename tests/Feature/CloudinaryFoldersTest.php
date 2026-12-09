@@ -15,8 +15,11 @@ use App\Support\CloudinaryImages;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema as DatabaseSchema;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Mockery;
 use Tests\TestCase;
 
 class CloudinaryFoldersTest extends TestCase
@@ -109,6 +112,51 @@ class CloudinaryFoldersTest extends TestCase
                 fclose($stream);
             }
         }
+    }
+
+    public function test_blog_upload_uses_the_unsaved_title_and_site_name_in_its_public_id(): void
+    {
+        DatabaseSchema::create('settings', function (Blueprint $table) {
+            $table->id();
+            $table->string('site_name');
+        });
+        DB::table('settings')->insert(['site_name' => 'Tashrif Eshrak']);
+
+        config([
+            'cloudinary.cloud_name' => 'test-account',
+            'cloudinary.api_key' => 'test-key',
+            'cloudinary.api_secret' => 'test-secret',
+            'cloudinary.folder_mode' => 'dynamic',
+        ]);
+
+        Http::preventStrayRequests();
+        Http::fake(['https://api.cloudinary.com/*/image/upload' => function (Request $request) {
+            $parameters = array_column($request->data(), 'contents', 'name');
+
+            return Http::response([
+                'secure_url' => "https://res.cloudinary.com/test-account/image/upload/v1/{$parameters['public_id']}.jpg",
+            ]);
+        }]);
+
+        $file = Mockery::mock(TemporaryUploadedFile::class);
+        $file->shouldReceive('readStream')->once()->andReturn(fopen('php://temp', 'r+'));
+        $file->shouldReceive('getClientOriginalName')->andReturn('IMG_1234.jpg');
+        $file->shouldReceive('getFilename')->once()->andReturn('unique-upload');
+        $file->shouldReceive('delete')->once();
+
+        $page = new CreateBlog;
+        $page->imageFolderKey = '01k5gqj4yjgkk5vg7fb8fpytnh';
+        $page->data = ['title' => 'MySQL Setup on Windows', 'featured_image' => [$file]];
+        $schema = BlogForm::configure(Schema::make($page)->model(Blog::class)->statePath('data'));
+        $schema->getComponentByStatePath('featured_image')->saveUploadedFiles();
+
+        $url = array_values($page->data['featured_image'])[0];
+        $publicId = app(CloudinaryImages::class)->publicId($url);
+        $this->assertStringContainsString('/image/upload/f_auto,q_auto/v1/', $url);
+        $this->assertMatchesRegularExpression(
+            '~^blogs/' . $page->imageFolderKey . '/tashrif-eshrak-mysql-setup-on-windows-featured-image-[a-f0-9]{20}$~',
+            $publicId,
+        );
     }
 
     private function assertProjectFolders(Schema $schema, string $directory): void

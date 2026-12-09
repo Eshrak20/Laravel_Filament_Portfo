@@ -163,19 +163,33 @@ class TestimonialFeedbackTest extends TestCase
 
     public function test_feedback_photos_are_cleaned_up_when_removed_or_the_testimonial_is_deleted(): void
     {
-        $base = 'https://res.cloudinary.com/test-account/image/upload/v1/testimonials/feedback/';
-        Http::fake(['https://api.cloudinary.com/*/image/destroy' => Http::response(['result' => 'ok'])]);
-        $testimonial = Testimonial::create([
-            'name' => 'Customer',
-            'images' => [$base . 'first.png', $base . 'second.png'],
+        Http::fake([
+            'https://api.cloudinary.com/*/image/destroy' => Http::response(['result' => 'ok']),
+            'https://api.cloudinary.com/*/folders/*' => Http::response(),
         ]);
+        $testimonial = Testimonial::create(['name' => 'Customer']);
+        $folder = $testimonial->imageDirectory();
+        $base = "https://res.cloudinary.com/test-account/image/upload/v1/{$folder}/review-images/";
 
+        $testimonial->update(['images' => [$base . 'first.png', $base . 'second.png']]);
         $testimonial->update(['images' => [$base . 'second.png']]);
+
+        Http::assertSentCount(1);
+
+        $connection = $testimonial->getConnection();
+        $connection->beginTransaction();
         $testimonial->delete();
 
-        Http::assertSentCount(2);
-        foreach (['first', 'second'] as $name) {
-            Http::assertSent(fn (Request $request) => $request['public_id'] === 'testimonials/feedback/' . $name);
-        }
+        Http::assertSentCount(1);
+
+        $connection->commit();
+
+        Http::assertSentCount(3);
+        [$removed, $deleted, $folderDeletion] = Http::recorded()->map(fn (array $pair) => $pair[0]);
+
+        $this->assertSame($folder . '/review-images/first', $removed['public_id']);
+        $this->assertSame($folder . '/review-images/second', $deleted['public_id']);
+        $this->assertSame('DELETE', $folderDeletion->method());
+        $this->assertSame("https://api.cloudinary.com/v1_1/test-account/folders/{$folder}", $folderDeletion->url());
     }
 }

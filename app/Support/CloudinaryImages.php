@@ -2,8 +2,10 @@
 
 namespace App\Support;
 
+use App\Models\Setting;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -11,6 +13,28 @@ use RuntimeException;
  */
 class CloudinaryImages
 {
+    public function imagePublicId(string $directory, string $description, string $purpose, string $uploadKey): string
+    {
+        $settings = new Setting;
+        $siteName = $settings->getConnection()->getSchemaBuilder()->hasTable($settings->getTable())
+            ? $settings->newQuery()->orderBy('id')->value('site_name')
+            : null;
+
+        $brand = Str::slug($siteName ?: config('app.name')) ?: 'portfolio';
+        $brand = rtrim(substr($brand, 0, 36), '-');
+        $subject = Str::slug($description);
+        $purpose = Str::slug($purpose) ?: 'image';
+        $label = implode('-', array_unique(array_filter([$subject, $purpose], fn ($part) => $part !== '' && $part !== $brand)));
+        $suffix = substr(hash('sha256', $uploadKey), 0, 20);
+
+        // Keep delivery URLs short enough for the existing image columns.
+        $labelBudget = max(0, 155 - strlen($directory) - strlen($brand) - strlen($suffix) - 3);
+        $label = rtrim(substr($label, 0, $labelBudget), '-');
+        $filename = implode('-', array_filter([$brand, $label, $suffix], fn ($part) => $part !== ''));
+
+        return $directory . '/' . $filename;
+    }
+
     /** @param resource $stream */
     public function upload($stream, string $filename, string $publicId): string
     {
@@ -39,6 +63,13 @@ class CloudinaryImages
             throw new RuntimeException("Cloudinary could not store the image (HTTP {$response->status()}).");
         }
 
+        $prefix = 'https://res.cloudinary.com/' . config('cloudinary.cloud_name') . '/image/upload/';
+        $path = substr($url, strlen($prefix));
+
+        if (str_starts_with($url, $prefix) && preg_match('~^v[0-9]+/~', $path)) {
+            return $prefix . 'f_auto,q_auto/' . $path;
+        }
+
         return $url;
     }
 
@@ -60,6 +91,32 @@ class CloudinaryImages
 
         if (! $response->successful() || ! in_array($response->json('result'), ['ok', 'not found'], true)) {
             throw new RuntimeException("Cloudinary image deletion failed (HTTP {$response->status()}).");
+        }
+    }
+
+    public function deleteEmptyFolder(string $folder): void
+    {
+        if (! preg_match('~^(blogs|projects|testimonials|courses-and-certifications)/[a-z0-9-]+$~iD', $folder)) {
+            throw new RuntimeException('Invalid Cloudinary record folder.');
+        }
+
+        $cloud = config('cloudinary.cloud_name');
+        $key = config('cloudinary.api_key');
+        $secret = config('cloudinary.api_secret');
+
+        if (! $cloud || ! $key || ! $secret) {
+            throw new RuntimeException('Cloudinary credentials are missing.');
+        }
+
+        $endpoint = 'https://api.cloudinary.com/v1_1/' . rawurlencode($cloud) . '/folders/' . $folder;
+        $response = Http::withBasicAuth($key, $secret)
+            ->acceptJson()
+            ->connectTimeout(5)
+            ->timeout(15)
+            ->delete($endpoint);
+
+        if (! $response->successful() && $response->status() !== 404) {
+            throw new RuntimeException("Cloudinary folder deletion failed (HTTP {$response->status()}).");
         }
     }
 
