@@ -67,6 +67,62 @@ class VisitorChatTest extends TestCase
         }
         $this->assertDatabaseHas('chat_messages', ['text' => 'Hello', 'notification' => null]);
         $job->handle();
-        $this->assertDatabaseHas('chat_messages',['text' => 'Hello', 'notification' => '1:23:42']);
+        $this->assertDatabaseHas('chat_messages', ['text' => 'Hello', 'notification' => '1:23:42']);
+    }
+
+    public function test_reply_is_visible_only_to_the_conversation_referenced_by_telegram(): void
+    {
+        Http::fake(['*' => Http::sequence()
+            ->push(['ok' => true, 'result' => ['message_id' => 101]])
+            ->push(['ok' => true, 'result' => ['message_id' => 102]])]);
+
+        $a = $this->postJson($this->base, ['text' => 'Visitor A'])->assertCreated()->json('data');
+        $b = $this->postJson($this->base, ['text' => 'Visitor B'])->assertCreated()->json('data');
+
+        $this->reply(20, 101, 'Reply to A');
+
+        $this->getJson($this->base.'/'.$a['conversation_id'].'/messages', ['Authorization' => 'Bearer '.$a['token']])
+            ->assertJsonPath('data.2.sender', 'owner')
+            ->assertJsonPath('data.2.text', 'Reply to A');
+        $this->getJson($this->base.'/'.$b['conversation_id'].'/messages', ['Authorization' => 'Bearer '.$b['token']])
+            ->assertJsonMissing(['text' => 'Reply to A']);
+    }
+
+    public function test_telegram_webhook_is_authenticated_and_idempotent(): void
+    {
+        Http::fake(['*' => ['ok' => true, 'result' => ['message_id' => 201]]]);
+        $visitor = $this->postJson($this->base, ['text' => 'Hello'])->assertCreated()->json('data');
+
+        $payload = ['update_id' => 30, 'message' => [
+            'text' => 'Approved',
+            'chat' => ['type' => 'private', 'id' => 23],
+            'from' => ['id' => 23],
+            'reply_to_message' => ['message_id' => 201],
+        ]];
+
+        $this->postJson('/api/chat/telegram', $payload, ['X-Telegram-Bot-Api-Secret-Token' => 'wrong'])->assertForbidden();
+        $this->postJson('/api/chat/telegram', $payload, ['X-Telegram-Bot-Api-Secret-Token' => 'fake'])->assertNoContent();
+        $this->postJson('/api/chat/telegram', $payload, ['X-Telegram-Bot-Api-Secret-Token' => 'fake'])->assertNoContent();
+
+        $this->getJson($this->base.'/'.$visitor['conversation_id'].'/messages', ['Authorization' => 'Bearer '.$visitor['token']])
+            ->assertJsonCount(3, 'data')
+            ->assertJsonPath('data.2.text', 'Approved');
+    }
+
+    public function test_replies_from_another_user_or_chat_are_ignored(): void
+    {
+        Http::fake(['*' => ['ok' => true, 'result' => ['message_id' => 301]]]);
+        $visitor = $this->postJson($this->base, ['text' => 'Hello'])->assertCreated()->json('data');
+        $payload = ['update_id' => 40, 'message' => [
+            'text' => 'Must not arrive',
+            'chat' => ['type' => 'private', 'id' => 999],
+            'from' => ['id' => 999],
+            'reply_to_message' => ['message_id' => 301],
+        ]];
+
+        $this->postJson('/api/chat/telegram', $payload, ['X-Telegram-Bot-Api-Secret-Token' => 'fake'])->assertNoContent();
+        $this->getJson($this->base.'/'.$visitor['conversation_id'].'/messages', ['Authorization' => 'Bearer '.$visitor['token']])
+            ->assertJsonCount(2, 'data')
+            ->assertJsonMissing(['text' => 'Must not arrive']);
     }
 }

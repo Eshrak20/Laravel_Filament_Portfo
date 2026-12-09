@@ -57,12 +57,50 @@ class VisitorChatController extends Controller
     public function webhook(Request $request)
     {
         $s = TelegramSetting::find(1)?->credentials;
-        abort_unless($s && hash_equals($s['secret'], (string) $request->header('X-Telegram-Bot-Api-Secret-Token')), 403);
+        $secret = is_array($s) ? ($s['secret'] ?? null) : null;
+        $chat = is_array($s) ? ($s['chat'] ?? null) : null;
+        $owner = is_array($s) ? ($s['owner'] ?? null) : null;
+        $token = is_array($s) ? ($s['token'] ?? null) : null;
+        abort_unless(
+            is_string($secret)
+            && $secret !== ''
+            && hash_equals($secret, (string) $request->header('X-Telegram-Bot-Api-Secret-Token')),
+            403,
+        );
+
         $m = $request->input('message', []);
+        $m = is_array($m) ? $m : [];
+        $telegramChat = is_array($m['chat'] ?? null) ? $m['chat'] : [];
+        $telegramFrom = is_array($m['from'] ?? null) ? $m['from'] : [];
+        $telegramReply = is_array($m['reply_to_message'] ?? null) ? $m['reply_to_message'] : [];
         $text = $m['text'] ?? null;
-        if (($m['chat']['type'] ?? null) === 'private' && (string) ($m['chat']['id'] ?? '') === $s['chat'] && (string) ($m['from']['id'] ?? '') === $s['owner'] && is_string($text) && trim($text) !== '' && isset($m['reply_to_message']['message_id']) && is_int($request->input('update_id'))) {
-            $bot = explode(':', $s['token'])[0];
-            $key = $bot.':'.$s['chat'].':'.$m['reply_to_message']['message_id'];
+        $replyId = $telegramReply['message_id'] ?? null;
+        $updateId = $request->input('update_id');
+        if (is_string($token) && str_contains($token, ':')) {
+            $bot = explode(':', $token, 2)[0];
+        } else {
+            $bot = null;
+        }
+
+        if (
+            is_string($chat)
+            && is_string($owner)
+            && ctype_digit($chat)
+            && ctype_digit($owner)
+            && $chat !== '0'
+            && $owner !== '0'
+            && is_string($bot)
+            && ctype_digit($bot)
+            && ($telegramChat['type'] ?? null) === 'private'
+            && (string) ($telegramChat['id'] ?? '') === $chat
+            && (string) ($telegramFrom['id'] ?? '') === $owner
+            && is_string($text)
+            && trim($text) !== ''
+            && is_int($replyId)
+            && $replyId > 0
+            && is_int($updateId)
+        ) {
+            $key = $bot.':'.$chat.':'.$replyId;
             DB::transaction(function () use ($key, $bot, $request, $text) {
                 $id = DB::table('chat_messages')->where('notification', $key)->value('chat_id');
                 if (! $id) {
@@ -75,7 +113,7 @@ class VisitorChatController extends Controller
                 $resume = trim($text) === '/resume';
                 DB::table('visitor_chats')->where('id', $id)->update(['human' => ! $resume]);
                 if (! $resume) {
-                    $this->append($id,'owner',$text);
+                    $this->append($id, 'owner', $text);
                 }
             });
         }
